@@ -61,20 +61,23 @@ jobs:
     # Start the published images exactly as a server would and check the gate, API and evidence.
     needs: image
     runs-on: ubuntu-latest
+    env:
+      POSTGRES_PASSWORD: smoke-test-only
+      BASIC_AUTH_USER: smoke
+      BASIC_AUTH_PASSWORD: smoke-test-only
+      GRAFANA_ADMIN_PASSWORD: smoke-test-only
+      WORKER_REPLICAS: "2"
+      SITE_ADDRESS: ":80"
     steps:
       - uses: actions/checkout@v4
+      - name: Select the images built by this run (image references must be lowercase)
+        run: |
+          echo "FLOWFORGE_REGISTRY=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_ENV"
+          echo "FLOWFORGE_VERSION=sha-$(git rev-parse --short=7 HEAD)" >> "$GITHUB_ENV"
       - name: Start production compose
-        env:
-          POSTGRES_PASSWORD: smoke-test-only
-          BASIC_AUTH_USER: smoke
-          BASIC_AUTH_PASSWORD: smoke-test-only
-          GRAFANA_ADMIN_PASSWORD: smoke-test-only
-          WORKER_REPLICAS: "2"
-          SITE_ADDRESS: ":80"
-          FLOWFORGE_REGISTRY: ghcr.io/${{ github.repository_owner }}
         run: |
           echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
-          FLOWFORGE_VERSION="sha-$(git rev-parse --short=7 HEAD)" docker compose -f docker-compose.prod.yml up -d --wait --wait-timeout 300
+          docker compose -f docker-compose.prod.yml up -d --wait --wait-timeout 300
       - name: Verify gate, API and recorded evidence
         run: |
           set -e
@@ -85,5 +88,17 @@ jobs:
           test "$(curl -sf -u smoke:smoke-test-only http://localhost/api/v1/metrics/benchmarks | python3 -c 'import json,sys; print(len(json.load(sys.stdin)))')" -gt 0
           curl -sf -u smoke:smoke-test-only "http://localhost/api/v1/workflows?search=Customer" | grep -q 'Customer Data Preparation Pipeline'
           echo "production images: gate, API, coverage evidence, benchmark evidence and demo workflow OK"
+      - name: Execute the demo workflow on the published images
+        run: |
+          set -e
+          A="-sf -u smoke:smoke-test-only"
+          WF=$(curl $A "http://localhost/api/v1/workflows?search=Customer" | python3 -c 'import json,sys; print(json.load(sys.stdin)["items"][0]["id"])')
+          EX=$(curl $A -X POST -H 'Content-Type: application/json' -d '{"mode":"PARALLEL"}' "http://localhost/api/v1/workflows/$WF/execute" | python3 -c 'import json,sys; print(json.load(sys.stdin)["id"])')
+          for i in $(seq 1 60); do
+            S=$(curl $A "http://localhost/api/v1/executions/$EX" | python3 -c 'import json,sys; print(json.load(sys.stdin)["status"])')
+            case "$S" in COMPLETED) echo "demo execution COMPLETED"; exit 0;; FAILED|CANCELLED) echo "demo execution $S"; exit 1;; esac
+            sleep 2
+          done
+          echo "demo execution did not finish in time"; exit 1
       - if: always()
-        run: docker compose -f docker-compose.prod.yml logs --tail 80 migrate api frontend || true
+        run: docker compose -f docker-compose.prod.yml logs --tail 80 migrate api worker frontend || true
