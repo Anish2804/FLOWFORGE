@@ -1,0 +1,64 @@
+{
+  "name": "10 workers, 100 parallel tasks",
+  "kind": "workers",
+  "parameters": {
+    "tasks": 100,
+    "task_seconds": 1.0,
+    "workflow_tasks": 102
+  },
+  "results": {
+    "execution_id": "a0a1dde5-e06d-44a8-ae83-e4e58fffb948",
+    "status": "COMPLETED",
+    "total_tasks": 102,
+    "duration_ms": 13741,
+    "configured_min_workers": 10,
+    "online_workers": 10,
+    "unique_workers_used": 10,
+    "tasks_per_worker": {
+      "worker-01": 10,
+      "worker-02": 11,
+      "worker-03": 10,
+      "worker-04": 10,
+      "worker-05": 10,
+      "worker-06": 10,
+      "worker-07": 10,
+      "worker-08": 10,
+      "worker-09": 11,
+      "worker-10": 10
+    },
+    "max_observed_concurrency": 10,
+    "environment": {
+      "timestamp_utc": "2026-11-29T12:37:25.614713+00:00",
+      "platform": "Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.43",
+      "kernel": "6.18.33.2-microsoft-standard-WSL2",
+      "cpu_model": "11th Gen Intel(R) Core(TM) i5-1135G7 @ 2.40GHz",
+      "logical_cpus": 8,
+      "memory_gb_visible": 3.7,
+      "python": "3.14.4",
+      "packages": {
+        "fastapi": "0.165.0",
+        "celery": "5.7.0",
+        "sqlalchemy": "2.1.9",
+        "psycopg": "3.3.9",
+        "redis": "8.2.0",
+        "pandas": "3.1.1"
+      },
+      "postgres": "postgres (PostgreSQL) 16.15",
+      "redis": "Redis server v=7.4.12 sha=00000000:0 mal",
+      "online_workers": 10,
+      "worker_ids": [
+        "worker-01",
+        "worker-02",
+        "worker-03",
+        "worker-04",
+        "worker-05",
+        "worker-06",
+        "worker-07",
+        "worker-08",
+        "worker-09",
+        "worker-10"
+      ]
+    },
+    "target_met": true
+  }
+}

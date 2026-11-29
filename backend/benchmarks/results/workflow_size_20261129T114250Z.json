@@ -1,0 +1,61 @@
+{
+  "name": "Workflow size (150 tasks)",
+  "kind": "workflow_size",
+  "parameters": {
+    "layers": 10,
+    "width": 15,
+    "seed": 1
+  },
+  "results": {
+    "workflow_id": "581629b5-a77c-4d4c-9f25-95419bef3109",
+    "execution_id": "72f3904f-d73a-4bdf-b9c0-7c4034832464",
+    "tasks_defined": 150,
+    "dependencies_defined": 263,
+    "tasks_persisted": 150,
+    "dependencies_persisted": 263,
+    "validation_valid": true,
+    "cycles_found": 0,
+    "topological_order_length": 150,
+    "dag_levels": 10,
+    "execution_status": "COMPLETED",
+    "duration_ms": 4247,
+    "terminal_tasks": 150,
+    "completed_tasks": 150,
+    "tasks_with_persisted_result": 150,
+    "api_restarted": true,
+    "history_identical_after_restart": true,
+    "environment": {
+      "timestamp_utc": "2026-11-29T11:42:38.965056+00:00",
+      "platform": "Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.43",
+      "kernel": "6.18.33.2-microsoft-standard-WSL2",
+      "cpu_model": "11th Gen Intel(R) Core(TM) i5-1135G7 @ 2.40GHz",
+      "logical_cpus": 8,
+      "memory_gb_visible": 3.7,
+      "python": "3.14.4",
+      "packages": {
+        "fastapi": "0.165.0",
+        "celery": "5.7.0",
+        "sqlalchemy": "2.1.9",
+        "psycopg": "3.3.9",
+        "redis": "8.2.0",
+        "pandas": "3.1.1"
+      },
+      "postgres": "postgres (PostgreSQL) 16.15",
+      "redis": "Redis server v=7.4.12 sha=00000000:0 mal",
+      "online_workers": 10,
+      "worker_ids": [
+        "worker-01",
+        "worker-02",
+        "worker-03",
+        "worker-04",
+        "worker-05",
+        "worker-06",
+        "worker-07",
+        "worker-08",
+        "worker-09",
+        "worker-10"
+      ]
+    },
+    "target_met": true
+  }
+}

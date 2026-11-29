@@ -1,0 +1,108 @@
+{
+  "name": "Reliability (510 eligible task executions)",
+  "kind": "reliability",
+  "parameters": {
+    "workflows": 5,
+    "tasks_per_workflow": 100,
+    "kill_workers": 2,
+    "duplicates": 60,
+    "seed": 42
+  },
+  "results": {
+    "eligible_definition": "all task executions of the reliability workflows (none configured to fail permanently); permanent-failure control tasks reported separately",
+    "eligible_task_executions": 510,
+    "successful_completions": 510,
+    "failed_terminal": 0,
+    "skipped": 0,
+    "other_states": {},
+    "reliability_percent": 100.0,
+    "target_percent": 99.0,
+    "target_met": true,
+    "execution_statuses": {
+      "COMPLETED": 5
+    },
+    "retry_attempts": 167,
+    "attempt_outcomes": {
+      "SUCCEEDED": 510,
+      "FAILED": 110,
+      "TIMEOUT": 40,
+      "LOST": 17
+    },
+    "injected_fault_plan": {
+      "none": 355,
+      "transient_1": 68,
+      "timeout": 41,
+      "transient_2": 21,
+      "crash": 15
+    },
+    "duplicate_messages_injected": 62,
+    "duplicate_deliveries_ignored": 77,
+    "workers_killed": [
+      {
+        "worker": "worker-02",
+        "pid": 124410,
+        "at_s": 4.97
+      },
+      {
+        "worker": "worker-06",
+        "pid": 124429,
+        "at_s": 6.49
+      }
+    ],
+    "side_effects": {
+      "effect_tasks_completed": 500,
+      "side_effect_rows": 500,
+      "distinct_tasks_with_effect": 500,
+      "duplicate_side_effects": 0,
+      "exactly_one_per_completed_task": true
+    },
+    "permanent_failure_control": {
+      "tasks": 5,
+      "failed": 5,
+      "attempts_each": [
+        1
+      ],
+      "execution_status": "FAILED"
+    },
+    "wall_time_s": 37.96,
+    "execution_ids": [
+      "b064878f-c5e1-4f5a-8340-6a8ac3db6cfc",
+      "7d8e39d8-6b90-4af3-a594-fe2a7f4e0d01",
+      "9f20f921-4191-44c7-9a82-3d01f3ba9463",
+      "9f77ec1e-560c-46a9-b0fb-983afbe9741e",
+      "2cb4063b-a55d-41a7-8c6f-9638bab02a48"
+    ],
+    "environment": {
+      "timestamp_utc": "2026-11-29T11:41:12.706575+00:00",
+      "platform": "Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.43",
+      "kernel": "6.18.33.2-microsoft-standard-WSL2",
+      "cpu_model": "11th Gen Intel(R) Core(TM) i5-1135G7 @ 2.40GHz",
+      "logical_cpus": 8,
+      "memory_gb_visible": 3.7,
+      "python": "3.14.4",
+      "packages": {
+        "fastapi": "0.165.0",
+        "celery": "5.7.0",
+        "sqlalchemy": "2.1.9",
+        "psycopg": "3.3.9",
+        "redis": "8.2.0",
+        "pandas": "3.1.1"
+      },
+      "postgres": "postgres (PostgreSQL) 16.15",
+      "redis": "Redis server v=7.4.12 sha=00000000:0 mal",
+      "online_workers": 10,
+      "worker_ids": [
+        "worker-01",
+        "worker-02",
+        "worker-03",
+        "worker-04",
+        "worker-05",
+        "worker-06",
+        "worker-07",
+        "worker-08",
+        "worker-09",
+        "worker-10"
+      ]
+    }
+  }
+}
