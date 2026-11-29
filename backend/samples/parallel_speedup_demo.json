@@ -1,0 +1,411 @@
+{
+  "format": "flowforge.workflow/v1",
+  "name": "Parallel Speed-up Demo",
+  "description": "start -> 20 independent 1-second tasks -> finish. Run it once Sequential and once Parallel and compare the durations on the Executions page.",
+  "tasks": [
+    {
+      "name": "start",
+      "task_type": "DELAY",
+      "configuration": {
+        "seconds": 0
+      },
+      "timeout_seconds": 60,
+      "max_retries": 0,
+      "position_x": 0,
+      "position_y": 540
+    },
+    {
+      "name": "job_01",
+      "task_type": "DELAY",
+      "configuration": {
+        "seconds": 1
+      },
+      "timeout_seconds": 60,
+      "max_retries": 0,
+      "position_x": 320,
+      "position_y": 0
+    },
+    {
+      "name": "job_02",
+      "task_type": "DELAY",
+      "configuration": {
+        "seconds": 1
+      },
+      "timeout_seconds": 60,
+      "max_retries": 0,
+      "position_x": 320,
+      "position_y": 56
+    },
+    {
+      "name": "job_03",
+      "task_type": "DELAY",
+      "configuration": {
+        "seconds": 1
+      },
+      "timeout_seconds": 60,
+      "max_retries": 0,
+      "position_x": 320,
+      "position_y": 112
+    },
+    {
+      "name": "job_04",
+      "task_type": "DELAY",
+      "configuration": {
+        "seconds": 1
+      },
+      "timeout_seconds": 60,
+      "max_retries": 0,
+      "position_x": 320,
+      "position_y": 168
+    },
+    {
+      "name": "job_05",
+      "task_type": "DELAY",
+      "configuration": {
+        "seconds": 1
+      },
+      "timeout_seconds": 60,
+      "max_retries": 0,
+      "position_x": 320,
+      "position_y": 224
+    },
+    {
+      "name": "job_06",
+      "task_type": "DELAY",
+      "configuration": {
+        "seconds": 1
+      },
+      "timeout_seconds": 60,
+      "max_retries": 0,
+      "position_x": 320,
+      "position_y": 280
+    },
+    {
+      "name": "job_07",
+      "task_type": "DELAY",
+      "configuration": {
+        "seconds": 1
+      },
+      "timeout_seconds": 60,
+      "max_retries": 0,
+      "position_x": 320,
+      "position_y": 336
+    },
+    {
+      "name": "job_08",
+      "task_type": "DELAY",
+      "configuration": {
+        "seconds": 1
+      },
+      "timeout_seconds": 60,
+      "max_retries": 0,
+      "position_x": 320,
+      "position_y": 392
+    },
+    {
+      "name": "job_09",
+      "task_type": "DELAY",
+      "configuration": {
+        "seconds": 1
+      },
+      "timeout_seconds": 60,
+      "max_retries": 0,
+      "position_x": 320,
+      "position_y": 448
+    },
+    {
+      "name": "job_10",
+      "task_type": "DELAY",
+      "configuration": {
+        "seconds": 1
+      },
+      "timeout_seconds": 60,
+      "max_retries": 0,
+      "position_x": 320,
+      "position_y": 504
+    },
+    {
+      "name": "job_11",
+      "task_type": "DELAY",
+      "configuration": {
+        "seconds": 1
+      },
+      "timeout_seconds": 60,
+      "max_retries": 0,
+      "position_x": 320,
+      "position_y": 560
+    },
+    {
+      "name": "job_12",
+      "task_type": "DELAY",
+      "configuration": {
+        "seconds": 1
+      },
+      "timeout_seconds": 60,
+      "max_retries": 0,
+      "position_x": 320,
+      "position_y": 616
+    },
+    {
+      "name": "job_13",
+      "task_type": "DELAY",
+      "configuration": {
+        "seconds": 1
+      },
+      "timeout_seconds": 60,
+      "max_retries": 0,
+      "position_x": 320,
+      "position_y": 672
+    },
+    {
+      "name": "job_14",
+      "task_type": "DELAY",
+      "configuration": {
+        "seconds": 1
+      },
+      "timeout_seconds": 60,
+      "max_retries": 0,
+      "position_x": 320,
+      "position_y": 728
+    },
+    {
+      "name": "job_15",
+      "task_type": "DELAY",
+      "configuration": {
+        "seconds": 1
+      },
+      "timeout_seconds": 60,
+      "max_retries": 0,
+      "position_x": 320,
+      "position_y": 784
+    },
+    {
+      "name": "job_16",
+      "task_type": "DELAY",
+      "configuration": {
+        "seconds": 1
+      },
+      "timeout_seconds": 60,
+      "max_retries": 0,
+      "position_x": 320,
+      "position_y": 840
+    },
+    {
+      "name": "job_17",
+      "task_type": "DELAY",
+      "configuration": {
+        "seconds": 1
+      },
+      "timeout_seconds": 60,
+      "max_retries": 0,
+      "position_x": 320,
+      "position_y": 896
+    },
+    {
+      "name": "job_18",
+      "task_type": "DELAY",
+      "configuration": {
+        "seconds": 1
+      },
+      "timeout_seconds": 60,
+      "max_retries": 0,
+      "position_x": 320,
+      "position_y": 952
+    },
+    {
+      "name": "job_19",
+      "task_type": "DELAY",
+      "configuration": {
+        "seconds": 1
+      },
+      "timeout_seconds": 60,
+      "max_retries": 0,
+      "position_x": 320,
+      "position_y": 1008
+    },
+    {
+      "name": "job_20",
+      "task_type": "DELAY",
+      "configuration": {
+        "seconds": 1
+      },
+      "timeout_seconds": 60,
+      "max_retries": 0,
+      "position_x": 320,
+      "position_y": 1064
+    },
+    {
+      "name": "finish",
+      "task_type": "PYTHON_OPERATION",
+      "configuration": {
+        "operation": "summarize_upstream"
+      },
+      "timeout_seconds": 60,
+      "max_retries": 0,
+      "position_x": 640,
+      "position_y": 540
+    }
+  ],
+  "dependencies": [
+    {
+      "task": "job_01",
+      "depends_on": "start"
+    },
+    {
+      "task": "job_02",
+      "depends_on": "start"
+    },
+    {
+      "task": "job_03",
+      "depends_on": "start"
+    },
+    {
+      "task": "job_04",
+      "depends_on": "start"
+    },
+    {
+      "task": "job_05",
+      "depends_on": "start"
+    },
+    {
+      "task": "job_06",
+      "depends_on": "start"
+    },
+    {
+      "task": "job_07",
+      "depends_on": "start"
+    },
+    {
+      "task": "job_08",
+      "depends_on": "start"
+    },
+    {
+      "task": "job_09",
+      "depends_on": "start"
+    },
+    {
+      "task": "job_10",
+      "depends_on": "start"
+    },
+    {
+      "task": "job_11",
+      "depends_on": "start"
+    },
+    {
+      "task": "job_12",
+      "depends_on": "start"
+    },
+    {
+      "task": "job_13",
+      "depends_on": "start"
+    },
+    {
+      "task": "job_14",
+      "depends_on": "start"
+    },
+    {
+      "task": "job_15",
+      "depends_on": "start"
+    },
+    {
+      "task": "job_16",
+      "depends_on": "start"
+    },
+    {
+      "task": "job_17",
+      "depends_on": "start"
+    },
+    {
+      "task": "job_18",
+      "depends_on": "start"
+    },
+    {
+      "task": "job_19",
+      "depends_on": "start"
+    },
+    {
+      "task": "job_20",
+      "depends_on": "start"
+    },
+    {
+      "task": "finish",
+      "depends_on": "job_01"
+    },
+    {
+      "task": "finish",
+      "depends_on": "job_02"
+    },
+    {
+      "task": "finish",
+      "depends_on": "job_03"
+    },
+    {
+      "task": "finish",
+      "depends_on": "job_04"
+    },
+    {
+      "task": "finish",
+      "depends_on": "job_05"
+    },
+    {
+      "task": "finish",
+      "depends_on": "job_06"
+    },
+    {
+      "task": "finish",
+      "depends_on": "job_07"
+    },
+    {
+      "task": "finish",
+      "depends_on": "job_08"
+    },
+    {
+      "task": "finish",
+      "depends_on": "job_09"
+    },
+    {
+      "task": "finish",
+      "depends_on": "job_10"
+    },
+    {
+      "task": "finish",
+      "depends_on": "job_11"
+    },
+    {
+      "task": "finish",
+      "depends_on": "job_12"
+    },
+    {
+      "task": "finish",
+      "depends_on": "job_13"
+    },
+    {
+      "task": "finish",
+      "depends_on": "job_14"
+    },
+    {
+      "task": "finish",
+      "depends_on": "job_15"
+    },
+    {
+      "task": "finish",
+      "depends_on": "job_16"
+    },
+    {
+      "task": "finish",
+      "depends_on": "job_17"
+    },
+    {
+      "task": "finish",
+      "depends_on": "job_18"
+    },
+    {
+      "task": "finish",
+      "depends_on": "job_19"
+    },
+    {
+      "task": "finish",
+      "depends_on": "job_20"
+    }
+  ]
+}
