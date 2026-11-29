@@ -1,0 +1,90 @@
+{
+  "format": "flowforge.workflow/v1",
+  "name": "Customer Data Preparation Pipeline",
+  "description": "Reads synthetic customer records, validates and profiles them in parallel, removes duplicates, normalises fields, exports a clean CSV and produces a processing summary.",
+  "tasks": [
+    {
+      "name": "read_customers",
+      "task_type": "DATA_READ",
+      "configuration": {"path": "customers.csv"},
+      "timeout_seconds": 60, "max_retries": 2, "position_x": 0, "position_y": 200
+    },
+    {
+      "name": "validate_columns",
+      "task_type": "DATA_VALIDATE",
+      "configuration": {
+        "input": "read_customers",
+        "required_columns": ["customer_id", "first_name", "last_name", "email", "age", "country", "signup_date"],
+        "column_types": {"customer_id": "int", "age": "int", "signup_date": "date"},
+        "formats": {"email": "email"},
+        "ranges": {"age": {"min": 18, "max": 110}},
+        "allowed_values": {"country": ["US", "CA", "UK", "DE", "FR", "IN", "AU", "JP"]}
+      },
+      "timeout_seconds": 60, "max_retries": 2, "position_x": 300, "position_y": 40
+    },
+    {
+      "name": "extract_metadata",
+      "task_type": "PYTHON_OPERATION",
+      "configuration": {"operation": "extract_metadata", "params": {"input": "read_customers"}},
+      "timeout_seconds": 60, "max_retries": 2, "position_x": 300, "position_y": 200
+    },
+    {
+      "name": "detect_missing",
+      "task_type": "PYTHON_OPERATION",
+      "configuration": {"operation": "detect_missing", "params": {"input": "read_customers"}},
+      "timeout_seconds": 60, "max_retries": 2, "position_x": 300, "position_y": 360
+    },
+    {
+      "name": "deduplicate_customers",
+      "task_type": "DATA_DEDUPLICATE",
+      "configuration": {"input": "read_customers", "key_columns": ["email"], "case_insensitive": true, "keep": "first"},
+      "timeout_seconds": 60, "max_retries": 2, "position_x": 600, "position_y": 40
+    },
+    {
+      "name": "normalize_fields",
+      "task_type": "DATA_TRANSFORM",
+      "configuration": {
+        "operations": [
+          {"op": "derive", "column": "first_name", "transform": "title", "source": "first_name"},
+          {"op": "derive", "column": "last_name", "transform": "title", "source": "last_name"},
+          {"op": "derive", "column": "email", "transform": "lower", "source": "email"},
+          {"op": "derive", "column": "email", "transform": "strip", "source": "email"},
+          {"op": "derive", "column": "country", "transform": "upper", "source": "country"},
+          {"op": "derive", "column": "full_name", "transform": "concat", "source": "first_name", "other": "last_name"},
+          {"op": "cast", "column": "age", "to": "int"},
+          {"op": "cast", "column": "signup_date", "to": "date"},
+          {"op": "filter", "column": "email", "operator": "contains", "value": "@"},
+          {"op": "sort", "by": ["customer_id"]},
+          {"op": "select", "columns": ["customer_id", "full_name", "email", "age", "country", "signup_date"]}
+        ]
+      },
+      "timeout_seconds": 60, "max_retries": 2, "position_x": 900, "position_y": 40
+    },
+    {
+      "name": "export_clean_csv",
+      "task_type": "DATA_EXPORT",
+      "configuration": {"filename_prefix": "clean_customers"},
+      "timeout_seconds": 60, "max_retries": 2, "position_x": 1200, "position_y": 40
+    },
+    {
+      "name": "processing_summary",
+      "task_type": "PYTHON_OPERATION",
+      "configuration": {"operation": "summarize_upstream"},
+      "timeout_seconds": 60, "max_retries": 1, "position_x": 1500, "position_y": 200
+    }
+  ],
+  "dependencies": [
+    {"task": "validate_columns", "depends_on": "read_customers"},
+    {"task": "extract_metadata", "depends_on": "read_customers"},
+    {"task": "detect_missing", "depends_on": "read_customers"},
+    {"task": "deduplicate_customers", "depends_on": "read_customers"},
+    {"task": "deduplicate_customers", "depends_on": "validate_columns"},
+    {"task": "normalize_fields", "depends_on": "deduplicate_customers"},
+    {"task": "export_clean_csv", "depends_on": "normalize_fields"},
+    {"task": "processing_summary", "depends_on": "export_clean_csv"},
+    {"task": "processing_summary", "depends_on": "validate_columns"},
+    {"task": "processing_summary", "depends_on": "extract_metadata"},
+    {"task": "processing_summary", "depends_on": "detect_missing"},
+    {"task": "processing_summary", "depends_on": "deduplicate_customers"}
+  ]
+}
