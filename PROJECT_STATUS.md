@@ -60,7 +60,15 @@ Details in [docs/FRONTEND.md](docs/FRONTEND.md).
   frontend typecheck/tests/build, image builds, dev and production compose validation, password-gate check.
 - Release (`.github/workflows/release.yml`): multi-arch images to GHCR on a `v*` tag, followed by a smoke
   test of `docker-compose.prod.yml` from the published images.
-- Previous passing CI run: [46264044940](https://github.com/Anish2804/FLOWFORGE/actions/runs/46264044940).
+- Latest CI run on the final code: [46269808801](https://github.com/Anish2804/FLOWFORGE/actions/runs/46269808801) — backend ✓, frontend ✓, docker ✓ (incl. production compose + gate checks).
+- Release [46269808930](https://github.com/Anish2804/FLOWFORGE/actions/runs/46269808930): images
+  `ghcr.io/anish2804/flowforge-backend` and `ghcr.io/anish2804/flowforge-frontend` (linux/amd64 + linux/arm64;
+  tags `1.1.0`, `1.1`, `latest`, `sha-*`) published; the smoke job started `docker-compose.prod.yml` from the
+  published images, verified the password gate (401 without credentials), `/healthz`, API health, coverage and
+  benchmark evidence, and executed the demo workflow to COMPLETED.
+- The first `v1.1.0` release run (46269202573) published the images but its smoke step failed on an
+  upper-case registry owner in the image reference; fixed in `cf34dad` and re-run successfully.
+- The packages are private like the repository; to pull on a server either make them public or `docker login ghcr.io`.
 
 ## Known defects and limitations
 - An earlier reliability run measured **89.02%** (`results/reliability_20261129T113858Z.json`) because
