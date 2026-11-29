@@ -3,8 +3,8 @@
 _Last updated: 2026-11-29_
 
 ## Current phase
-**Phase 11 complete — final engineering audit.** All phases 0–11 are implemented and verified, except
-the GitHub Actions run, which needs the repository on GitHub (see Pending).
+**Phase 11 complete — final engineering audit.** All phases 0–11 are implemented and verified,
+including a passing GitHub Actions run.
 
 ## Final engineering report
 
@@ -43,9 +43,11 @@ Full methodology and per-run data: [docs/BENCHMARKS.md](docs/BENCHMARKS.md).
 - Backend: `pytest --cov=app` → **107 passed, 0 failed**, coverage 94.59%; `ruff check` and `ruff format --check` clean.
 - Frontend: `tsc -b` clean, **12 Vitest tests passed**, production build OK.
 
-## Pending
-- **GitHub Actions has not run yet**. The workflow (`.github/workflows/ci.yml`) parses correctly but
-  runs only after the repository is pushed to GitHub.
+## CI
+- GitHub Actions run [46264044940](https://github.com/Anish2804/FLOWFORGE/actions/runs/46264044940):
+  **backend ✓** (lint, 107 tests on GitHub's PostgreSQL and Redis, coverage gate ≥80%), **frontend ✓**
+  (typecheck, tests, build), **docker ✓** (image builds, compose validation).
+- The annotations are GitHub's deprecation notices for Node 20 in `actions/*@v4/v5`, not failures.
 
 ## Known defects and limitations
 - An earlier reliability run measured **89.02%** (`results/reliability_20261129T113858Z.json`) because
