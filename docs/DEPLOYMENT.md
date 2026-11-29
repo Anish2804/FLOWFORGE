@@ -57,6 +57,37 @@ On Windows, the repository can live on the Windows filesystem. Run the backend c
 
 ## 3. Production on a single VM (published images)
 
+### 3a. Quick path — free, always-on, one command
+
+1. **Make the images pullable** (once): GitHub → repository → *Packages* → `flowforge-backend` →
+   *Package settings* → *Change visibility* → **Public**; repeat for `flowforge-frontend`.
+2. **Create a VM**: Oracle Cloud *Always Free* → Compute → Create instance → image **Ubuntu 24.04**,
+   shape **VM.Standard.A1.Flex** (Ampere ARM, up to 4 OCPU / 24 GB free) → add your SSH key → Create.
+3. **Open ports 80/443 in the cloud firewall**: instance → subnet → *Security List* → *Add Ingress Rules* →
+   source `0.0.0.0/0`, TCP, destination ports `80,443`.
+4. **SSH in and run one command**:
+   ```bash
+   ssh ubuntu@<public-ip>
+   curl -fsSL https://raw.githubusercontent.com/Anish2804/FLOWFORGE/main/scripts/deploy_vm.sh | bash
+   ```
+   The script installs Docker, opens the VM firewall, writes `.env.prod` with random secrets, starts the
+   stack (HTTPS via Caddy on `<ip-with-dashes>.sslip.io`, or `DOMAIN=…` for your own domain), seeds demo
+   executions (including a 150-task run across the 10 workers) and prints the URL.
+
+The default is a **public read-only demo** (`DEMO_READ_ONLY=true`): anyone can browse workflows,
+executions, workers and the benchmark evidence, while every write returns 403. The owner can still
+make changes by sending the `X-Demo-Admin-Token` header (value in `.env.prod` on the server). Set
+`BASIC_AUTH_USER`/`BASIC_AUTH_PASSWORD` to put a password in front of everything instead.
+
+**Keeping it up 24/7.** Every container has `restart: unless-stopped` and Docker starts on boot, so
+crashes and reboots recover automatically. Add a free uptime monitor (for example UptimeRobot, a
+5-minute HTTP check on `https://<site>/healthz`) to get an email if it ever goes down. Oracle may
+reclaim *idle* Always Free instances; upgrading the account to Pay-As-You-Go (still free within the
+Always Free limits) prevents that. A single VM cannot promise zero downtime (host maintenance, image
+upgrades); for that you would need two hosts behind a load balancer and a managed database.
+
+### 3b. Manual path
+
 FlowForge's data tasks pass Parquet artifacts between workers through a shared volume, so the whole
 stack belongs on **one Docker host**. Any Linux VM with Docker works (for example Oracle Cloud Free
 Tier Ampere, DigitalOcean, AWS Lightsail, Hetzner). Images are built for `linux/amd64` and
@@ -86,7 +117,7 @@ sudo ufw allow 22,80,443/tcp            # or the cloud provider's firewall / sec
 git clone https://github.com/<owner>/FLOWFORGE.git && cd FLOWFORGE
 cp .env.prod.example .env.prod && chmod 600 .env.prod
 # set SITE_ADDRESS/PUBLIC_URL to a DNS name pointing at the VM, and fill every empty secret:
-openssl rand -base64 24                 # use for POSTGRES_PASSWORD, BASIC_AUTH_PASSWORD, GRAFANA_ADMIN_PASSWORD
+openssl rand -hex 24                    # use for POSTGRES_PASSWORD, DEMO_ADMIN_TOKEN, GRAFANA_ADMIN_PASSWORD
 ```
 
 **3. Start:**
@@ -95,7 +126,7 @@ openssl rand -base64 24                 # use for POSTGRES_PASSWORD, BASIC_AUTH_
 docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --wait
 docker compose -f docker-compose.prod.yml --env-file .env.prod ps
 curl -s https://flowforge.example.com/healthz                       # ok (no credentials needed)
-curl -s -u reviewer:<password> https://flowforge.example.com/api/v1/health
+curl -s https://flowforge.example.com/api/v1/health                 # "read_only": true
 ```
 
 Only Caddy listens publicly (80/443); it obtains and renews the TLS certificate automatically. The
@@ -133,6 +164,8 @@ All configuration is read from the environment (or `.env`). See `.env.example` f
 | `MAX_DELAY_SECONDS` | 60 | Upper bound for DELAY tasks |
 | `HTTP_ALLOWED_PRIVATE_HOSTS` | (empty) | Hosts HTTP_REQUEST may call even if they resolve privately |
 | `FAULT_INJECTION_ENABLED` | false | Enables `fault_injection` configs (testing/benchmarks only) |
+| `DEMO_READ_ONLY` | false (true in `docker-compose.prod.yml`) | Public demo: every POST/PUT/PATCH/DELETE under `/api/v1` returns 403 |
+| `DEMO_ADMIN_TOKEN` | (empty) | Owner override for read-only mode via the `X-Demo-Admin-Token` header; empty = no override |
 
 ## Health checks
 

@@ -11,7 +11,7 @@ observable.
 | 10+ independent workers | 10 worker processes all executed tasks (10–11 each); peak concurrency 10 | `results/workers_*.json` |
 | ≥30% lower median (parallel vs sequential) | 88.5% I/O-bound (10.902 s → 1.253 s), 63.3% CPU-bound (4.277 s → 1.571 s); 10 runs per mode | `results/sequential_parallel_*.json` |
 | ≥99% task reliability under faults | 100.0% (510/510) with transient errors, timeouts, worker crashes, 2 SIGKILLed workers, 62 duplicate messages; 0 duplicate side effects | `results/reliability_*.json` |
-| ≥80% backend coverage | 94.49% line + branch, 110 tests | `backend/coverage.json` |
+| ≥80% backend coverage | 94.51% line + branch, 112 tests | `backend/coverage.json` |
 
 Methodology, per-run numbers, and one failed run with its root cause are in
 [docs/BENCHMARKS.md](docs/BENCHMARKS.md). Current status is in [PROJECT_STATUS.md](PROJECT_STATUS.md).

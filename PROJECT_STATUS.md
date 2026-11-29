@@ -15,7 +15,7 @@ coverage run). Nothing below is copied from an earlier run.
 | Worker count | 10+ | 10 independent processes all executed tasks (10–11 each); peak concurrency 10 | **PASS** | `results/workers_20261129T133012Z.json` |
 | Parallel improvement | ≥30% lower median | I/O-bound **88.5%** (10.902 s → 1.253 s, 8.7×); CPU-bound **63.28%** (4.277 s → 1.571 s, 2.72×); 10 interleaved runs per mode | **PASS** | `results/sequential_parallel_20261129T133229Z.json`, `…T133340Z.json` |
 | Reliability | ≥99% | **100.0%** (510/510 eligible) with transient errors on 89 tasks (68 once, 21 twice), 41 timeouts, 15 worker crashes, 2 SIGKILLed workers, 62 duplicate messages; 166 retries; 0 duplicate side effects | **PASS** | `results/reliability_20261129T133421Z.json` |
-| Backend coverage | ≥80% | **94.49%** line + branch (2,861/2,979 statements, 447/522 branches), 110 tests | **PASS** | `backend/coverage.json` |
+| Backend coverage | ≥80% | **94.51%** line + branch (2,875/2,993 statements, 449/524 branches), 112 tests | **PASS** | `backend/coverage.json` |
 
 Supporting results (same run):
 - Recovery: 3 attempts lost by killed workers were recovered and the execution completed; an
@@ -52,7 +52,7 @@ Overview 113 KB (Recharts), Execution 7 KB, Benchmarks 5 KB, Library 3.5 KB, Wor
 Details in [docs/FRONTEND.md](docs/FRONTEND.md).
 
 ## Tests executed (latest)
-- Backend: `pytest --cov=app --cov-branch` → **110 passed, 0 failed**, coverage 94.49%; `ruff check` and `ruff format --check` clean.
+- Backend: `pytest --cov=app --cov-branch` → **112 passed, 0 failed**, coverage 94.51%; `ruff check` and `ruff format --check` clean.
 - Frontend: `tsc -b` clean, **18 Vitest tests passed**, production build OK.
 
 ## CI / release
