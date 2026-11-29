@@ -186,6 +186,7 @@ export interface WorkerInfo {
   started_at: string;
   last_heartbeat: string;
   seconds_since_heartbeat: number;
+  offline_after_seconds?: number;
 }
 
 export interface TaskTypeInfo {
@@ -223,6 +224,23 @@ export interface BenchmarkRun {
   parameters: Json;
   results: Json;
   environment: Json | null;
+}
+
+export interface CoverageReport {
+  available: boolean;
+  source: string;
+  target_percent: number;
+  percent_covered?: number;
+  percent_statements_covered?: number;
+  percent_branches_covered?: number | null;
+  num_statements?: number;
+  covered_lines?: number;
+  num_branches?: number;
+  covered_branches?: number;
+  branch_coverage?: boolean;
+  measured_at?: string | null;
+  tool_version?: string | null;
+  target_met?: boolean;
 }
 
 export interface ApiErrorBody {

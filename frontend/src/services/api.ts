@@ -1,5 +1,7 @@
+import { reportConnection } from "./connection";
 import type {
   ApiErrorBody,
+  CoverageReport,
   BenchmarkRun,
   DefinitionEdge,
   DefinitionTask,
@@ -42,8 +44,11 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {
+    reportConnection(false);
     throw new ApiError(0, "network_error", "Cannot reach the FlowForge API");
   }
+  // 502/504 come from a proxy that cannot reach the API process
+  reportConnection(resp.status !== 502 && resp.status !== 504);
   if (resp.status === 204) return undefined as T;
   const text = await resp.text();
   const data: unknown = text ? JSON.parse(text) : undefined;
@@ -93,4 +98,5 @@ export const api = {
   taskTypes: () => request<TaskTypeInfo[]>("GET", "/task-types"),
   metricsSummary: (hours = 24) => request<MetricsSummary>("GET", `/metrics/summary${qs({ hours })}`),
   benchmarks: () => request<BenchmarkRun[]>("GET", "/metrics/benchmarks"),
+  coverage: () => request<CoverageReport>("GET", "/metrics/coverage"),
 };

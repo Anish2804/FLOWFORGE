@@ -2,29 +2,29 @@ import { lazy, Suspense, type ReactNode } from "react";
 import { createBrowserRouter, Navigate, RouterProvider } from "react-router-dom";
 import { Layout } from "./components/Layout";
 import { Loading } from "./components/ui";
-import { ExecutionDetailsPage } from "./pages/ExecutionDetails";
-import { ExecutionsPage } from "./pages/Executions";
-import { WorkerMonitorPage } from "./pages/WorkerMonitor";
-import { WorkflowLibraryPage } from "./pages/WorkflowLibrary";
 
-// Heavy pages (React Flow, Recharts) are split into their own chunks.
+// Every page is its own chunk; React Flow and Recharts load only on the pages that use them.
 const DashboardPage = lazy(() => import("./pages/Dashboard").then((m) => ({ default: m.DashboardPage })));
-const BenchmarkCenterPage = lazy(() => import("./pages/BenchmarkCenter").then((m) => ({ default: m.BenchmarkCenterPage })));
+const WorkflowLibraryPage = lazy(() => import("./pages/WorkflowLibrary").then((m) => ({ default: m.WorkflowLibraryPage })));
 const WorkflowBuilderPage = lazy(() => import("./pages/WorkflowBuilder").then((m) => ({ default: m.WorkflowBuilderPage })));
+const ExecutionsPage = lazy(() => import("./pages/Executions").then((m) => ({ default: m.ExecutionsPage })));
+const ExecutionDetailsPage = lazy(() => import("./pages/ExecutionDetails").then((m) => ({ default: m.ExecutionDetailsPage })));
+const WorkerMonitorPage = lazy(() => import("./pages/WorkerMonitor").then((m) => ({ default: m.WorkerMonitorPage })));
+const BenchmarkCenterPage = lazy(() => import("./pages/BenchmarkCenter").then((m) => ({ default: m.BenchmarkCenterPage })));
 
-const lazyPage = (node: ReactNode) => <Suspense fallback={<Loading />}>{node}</Suspense>;
+const page = (node: ReactNode) => <Suspense fallback={<Loading />}>{node}</Suspense>;
 
 const router = createBrowserRouter([
   {
     element: <Layout />,
     children: [
-      { path: "/", element: lazyPage(<DashboardPage />) },
-      { path: "/workflows", element: <WorkflowLibraryPage /> },
-      { path: "/workflows/:id", element: lazyPage(<WorkflowBuilderPage />) },
-      { path: "/executions", element: <ExecutionsPage /> },
-      { path: "/executions/:id", element: <ExecutionDetailsPage /> },
-      { path: "/workers", element: <WorkerMonitorPage /> },
-      { path: "/benchmarks", element: lazyPage(<BenchmarkCenterPage />) },
+      { path: "/", element: page(<DashboardPage />) },
+      { path: "/workflows", element: page(<WorkflowLibraryPage />) },
+      { path: "/workflows/:id", element: page(<WorkflowBuilderPage />) },
+      { path: "/executions", element: page(<ExecutionsPage />) },
+      { path: "/executions/:id", element: page(<ExecutionDetailsPage />) },
+      { path: "/workers", element: page(<WorkerMonitorPage />) },
+      { path: "/benchmarks", element: page(<BenchmarkCenterPage />) },
       { path: "*", element: <Navigate to="/" replace /> },
     ],
   },

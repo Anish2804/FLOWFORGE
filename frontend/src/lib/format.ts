@@ -36,3 +36,11 @@ export function shortId(id: string): string {
 export function pct(v: number | null | undefined, digits = 1): string {
   return v === null || v === undefined ? "—" : `${v.toFixed(digits)}%`;
 }
+
+/** 24-hour clock with milliseconds, for ordering log events precisely. */
+export function formatClock(iso: string | null | undefined): string {
+  if (!iso) return "—";
+  const d = new Date(iso);
+  const pad = (n: number, w = 2) => String(n).padStart(w, "0");
+  return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}.${pad(d.getMilliseconds(), 3)}`;
+}
