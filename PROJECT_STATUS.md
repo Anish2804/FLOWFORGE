@@ -3,64 +3,77 @@
 _Last updated: 2026-11-29_
 
 ## Current phase
-**Phase 11 complete — final engineering audit.** All phases 0–11 are implemented and verified,
-including a passing GitHub Actions run.
+**Phases 0–11 complete, plus the UI/UX, frontend-performance and deployment enhancement.** All five
+fixed targets were re-measured on the final code after the redesign (fresh benchmark run, fresh
+coverage run). Nothing below is copied from an earlier run.
 
 ## Final engineering report
 
-| Metric | Target | Actual (measured on final code) | Result | Evidence |
+| Metric | Target (fixed) | Actual — latest run on final code | Result | Evidence |
 |---|---|---|---|---|
-| Workflow size | 100+ tasks | 150 tasks / 263 edges persisted, valid, 150/150 completed with results; history identical after API restart | **PASS** | `backend/benchmarks/results/workflow_size_20261129T123722Z.json` |
-| Worker count | 10+ | 10 independent processes all executed tasks (10–11 each); max observed concurrency 10 | **PASS** | `results/workers_20261129T123740Z.json` |
-| Parallel improvement | ≥30% | I/O-bound **87.77%** (11.627 s → 1.422 s); CPU-bound **76.62%** (6.249 s → 1.461 s); 10 runs/mode | **PASS** | `results/sequential_parallel_20261129T124011Z.json`, `…T124147Z.json` |
-| Reliability | ≥99% | **100.0%** (510/510 eligible) with transient errors, timeouts, 15 real worker crashes, 2 SIGKILLed workers, 61 duplicate messages; 0 duplicate side effects | **PASS** | `results/reliability_20261129T124237Z.json` |
-| Backend coverage | ≥80% | **94.59%** line + branch, 107 tests | **PASS** | `backend/coverage.json` |
+| Workflow size | 100+ tasks | 150 tasks / 263 dependencies; 150/150 completed with persisted results; DAG valid, 10 levels; history identical after an API restart | **PASS** | `backend/benchmarks/results/workflow_size_20261129T132959Z.json` |
+| Worker count | 10+ | 10 independent processes all executed tasks (10–11 each); peak concurrency 10 | **PASS** | `results/workers_20261129T133012Z.json` |
+| Parallel improvement | ≥30% lower median | I/O-bound **88.5%** (10.902 s → 1.253 s, 8.7×); CPU-bound **63.28%** (4.277 s → 1.571 s, 2.72×); 10 interleaved runs per mode | **PASS** | `results/sequential_parallel_20261129T133229Z.json`, `…T133340Z.json` |
+| Reliability | ≥99% | **100.0%** (510/510 eligible) with transient errors on 89 tasks (68 once, 21 twice), 41 timeouts, 15 worker crashes, 2 SIGKILLed workers, 62 duplicate messages; 166 retries; 0 duplicate side effects | **PASS** | `results/reliability_20261129T133421Z.json` |
+| Backend coverage | ≥80% | **94.49%** line + branch (2,861/2,979 statements, 447/522 branches), 110 tests | **PASS** | `backend/coverage.json` |
 
-Supporting results:
-- Recovery: 3 killed workers' attempts recovered in about 10.5 s, and an execution completed with the
-  scheduler stopped and the API restarted (`results/recovery_20261129T124308Z.json`).
-- Locust: 3,144 API requests from 30 users in 90 s, 0 failures, median 25 ms (`results/locust_stats.csv`).
+Supporting results (same run):
+- Recovery: 3 attempts lost by killed workers were recovered and the execution completed; an
+  execution also completed with the scheduler stopped and the API restarted (`results/recovery_20261129T133451Z.json`).
+- Locust: 3,318 API requests from 30 users in 90 s, **0 failures**, median 16 ms, p95 57 ms, p99 87 ms (`results/locust_stats.csv`).
 
-Full methodology and per-run data: [docs/BENCHMARKS.md](docs/BENCHMARKS.md).
+Run-to-run variation, stated plainly: the CPU-bound speed-up was 77.96% and 76.62% in earlier runs and
+63.28% in this one (parallel runs ranged 1.21–1.94 s on an 8-logical-CPU laptop shared by 10 workers,
+the API, PostgreSQL and Redis). It stays well above the 30% target; absolute numbers are hardware-specific.
+Every run, including the failed 89.02% reliability run, is kept in `backend/benchmarks/results/` and
+listed in [docs/BENCHMARKS.md](docs/BENCHMARKS.md) and the Benchmark Center.
 
-## Completed and verified
-- **Phases 0–5 (backend)**: schema + migration, CRUD/search/filter/pagination/duplicate/import/export,
-  versioning and edit guard, DAG engine, validation, task registry (8 handlers), orchestrator with outbox
-  dispatch, sequential/parallel modes, Celery workers, leases/heartbeats, retries, timeouts, idempotency,
-  dead-letter, recovery, cancellation.
-- **Phases 6–7 (frontend)**: dashboard, workflow library, React Flow builder, execution details, executions
-  list, worker monitor, benchmark center. All use real APIs. Verified in a headless browser against the
-  live backend: create → add nodes → connect (a cycle attempt was refused) → save → validate → execute with
-  a live overlay. Screenshots are in `docs/screenshots/`.
-- **Phase 8**: unit / integration / reliability / e2e suites, frontend Vitest suite, Locust load test.
-- **Phase 9**: benchmark scripts, raw results, report generator; all targets re-measured on the final code.
-- **Phase 10**: `docker compose up` verified. All 17 containers healthy (10 workers); the demo executed
-  through the nginx UI; Prometheus target up with real values; the Grafana dashboard queries real data.
-  CI workflow written.
-- **Phase 11**: README, ARCHITECTURE, DATABASE, API, BENCHMARKS, TESTING, DEPLOYMENT, DESIGN_DECISIONS.
+## Feature verification (this session, against the live stack)
+
+| Area | How it was verified | Result |
+|---|---|---|
+| Workflow CRUD, search, filter, duplicate, import/export, versioning, 409 edit guard | Backend integration tests; UI library test; manual UI run | pass |
+| DAG validation (cycles, missing refs, self/duplicate edges, levels) | Unit + integration tests; builder refused a cycle in the browser | pass |
+| Builder: drag-drop, connect, context menus, shortcuts, inspector, save/validate/execute | Playwright script against the live API (create → 3 drops → 2 edges → refused cycle → context add/delete → ⌘S → V → ⌘↵) | pass; execution COMPLETED, canvas showed the persisted states |
+| Sequential and parallel execution, concurrency limit, cancellation | Engine tests; benchmarks | pass |
+| Distributed workers, heartbeats, leases, recovery, retries, timeouts, idempotency, dead-letter | Reliability/recovery tests and benchmarks | pass |
+| Execution monitoring (timeline, tasks, logs), worker monitor, overview | Live screenshots light/dark/phone; zero console errors | pass |
+| Benchmark Center (required vs measured, history, re-computed verdicts) | Vitest (incl. verdict-mismatch flag); live data | pass |
+| Coverage evidence endpoint, benchmark import CLI | New integration tests | pass |
+| Password gate, caching, security headers | Built the UI image; 401/200/healthz/SPA/hash-only checks in Docker | pass |
+| Prometheus/Grafana | Verified earlier in Phase 10 (configuration unchanged) | pass (not re-run) |
+
+## Frontend performance (headless Chromium, 150-task / 263-edge workflow)
+
+Pan, zoom, node drag, selection and a live 150-task execution each held a 16.7 ms median frame interval
+with 0 frames over 50 ms; polling stopped as soon as the execution finished; JS heap 32 MB.
+Production build: initial JS 101 KB gzipped (+10 KB CSS); route chunks — Builder 64 KB (React Flow),
+Overview 113 KB (Recharts), Execution 7 KB, Benchmarks 5 KB, Library 3.5 KB, Workers 2.6 KB.
+Details in [docs/FRONTEND.md](docs/FRONTEND.md).
 
 ## Tests executed (latest)
-- Backend: `pytest --cov=app` → **107 passed, 0 failed**, coverage 94.59%; `ruff check` and `ruff format --check` clean.
-- Frontend: `tsc -b` clean, **12 Vitest tests passed**, production build OK.
+- Backend: `pytest --cov=app --cov-branch` → **110 passed, 0 failed**, coverage 94.49%; `ruff check` and `ruff format --check` clean.
+- Frontend: `tsc -b` clean, **18 Vitest tests passed**, production build OK.
 
-## CI
-- GitHub Actions run [46264044940](https://github.com/Anish2804/FLOWFORGE/actions/runs/46264044940):
-  **backend ✓** (lint, 107 tests on GitHub's PostgreSQL and Redis, coverage gate ≥80%), **frontend ✓**
-  (typecheck, tests, build), **docker ✓** (image builds, compose validation).
-- The annotations are GitHub's deprecation notices for Node 20 in `actions/*@v4/v5`, not failures.
+## CI / release
+- CI (`.github/workflows/ci.yml`): lint + backend tests with the ≥80% coverage gate on PostgreSQL/Redis,
+  frontend typecheck/tests/build, image builds, dev and production compose validation, password-gate check.
+- Release (`.github/workflows/release.yml`): multi-arch images to GHCR on a `v*` tag, followed by a smoke
+  test of `docker-compose.prod.yml` from the published images.
+- Previous passing CI run: [46264044940](https://github.com/Anish2804/FLOWFORGE/actions/runs/46264044940).
 
 ## Known defects and limitations
 - An earlier reliability run measured **89.02%** (`results/reliability_20261129T113858Z.json`) because
-  restarted workers lacked `FAULT_INJECTION_ENABLED`. The tooling bug is fixed, and every later run was 100%.
-- No authentication or multi-tenancy.
+  restarted workers lacked `FAULT_INJECTION_ENABLED`. The tooling bug is fixed; every later run was 100%.
+- No user accounts or multi-tenancy; public deployments rely on a single shared-credential password gate.
 - The SSRF guard does not defend against DNS rebinding.
-- Timeouts are cooperative (Celery's hard limit is the backstop).
-- Leases require synchronised clocks.
-- Benchmarks were run on one laptop (WSL2).
-- The builder's minimap and fit view make very large (500+ node) workflows navigable, but node labels
-  become small at full zoom-out.
+- Timeouts are cooperative (Celery's hard limit is the backstop); leases require synchronised clocks.
+- Data tasks share artifacts through a volume, so a deployment must keep all workers on one host
+  (or move artifacts to object storage — not implemented).
+- Benchmarks and frontend frame timings come from one laptop (WSL2, headless Chromium).
+- The UI polls (with structural sharing and back-off) rather than using push updates.
 
 ## Next actions (optional improvements)
-- Authentication/RBAC, per-tenant isolation.
-- Shard scheduling locks for executions with thousands of concurrent tasks.
-- Push-based UI updates (WebSocket/SSE) instead of polling.
+- User accounts / RBAC, per-tenant isolation.
+- Object storage for artifacts to allow multi-host workers.
+- Push-based UI updates (SSE) for very large fleets; shard scheduling locks for thousands of concurrent tasks.

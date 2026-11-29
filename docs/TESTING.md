@@ -21,7 +21,8 @@ at-least-once edge cases one message at a time.
 | Integration — monitoring | `tests/integration/test_monitoring_api.py` | Worker health from heartbeats, metrics summary numbers, Prometheus exposition (names, values, no high-cardinality labels), scheduler loop, worker lifecycle hooks, JSON log redaction |
 | Reliability | `tests/reliability/test_recovery.py` | Duplicate delivery executes once, idempotent side effects, crash after claim recovered via lease, no premature recovery, retries exhausted → FAILED, late result from a recovered attempt discarded, unpublished task republished, lost message republished, simulated crash, 16 concurrent `advance()` calls never double-queue |
 | End-to-end | `tests/e2e/test_customer_pipeline.py` | The sample pipeline built through the API task by task, validated, executed; output CSV, dedupe counts, summary, logs, persistence |
-| Frontend | `frontend/src/**/*.test.ts(x)` | Graph ↔ API conversion, client-side cycle/duplicate/self checks, auto-layout, API client error envelope, pages rendering API data |
+| Frontend | `frontend/src/**/*.test.ts(x)` | Graph ↔ API conversion, client-side cycle/duplicate/self checks, auto-layout, edge execution-state rules, API client error envelope, connection-interruption state, pages rendering API data (library, empty states, worker health, overview headline), Benchmark Center target/measurement separation and verdict-mismatch flag |
+| UI end-to-end (manual script) | Playwright against the live stack | Create workflow, drag-drop tasks, connect, refused cycle, context menus, shortcuts, save/validate/execute, persisted states on canvas, 150-task canvas frame-time probe — see [FRONTEND.md](FRONTEND.md) |
 
 System-level evidence (the 10-process worker fleet, real `os._exit` crashes, SIGKILL, API restarts)
 comes from the benchmark suite in `backend/benchmarks/` (see BENCHMARKS.md).

@@ -55,6 +55,7 @@ Base path `/api/v1`. Interactive OpenAPI docs: `http://localhost:8000/api/v1/doc
 | GET | `/task-types` | Registered handlers with input/output JSON schemas |
 | GET | `/metrics/summary?hours=` | Dashboard aggregates |
 | GET | `/metrics/benchmarks?kind=` | Recorded benchmark runs |
+| GET | `/metrics/coverage` | Backend coverage totals read from the recorded `coverage.json` (`available: false` when absent; never estimated) |
 
 ## Examples
 

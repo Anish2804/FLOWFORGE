@@ -5,13 +5,13 @@ visual canvas, the backend validates the dependency graph, and an orchestrator r
 concurrently across a fleet of distributed workers. Execution state is persistent, recoverable, and
 observable.
 
-| Fixed target | Measured | Evidence |
+| Fixed target | Measured (latest run, 2026-11-29) | Evidence |
 |---|---|---|
-| 100+ tasks in one workflow | 150-task / 263-edge DAG executed, history intact after API restart | `backend/benchmarks/results/workflow_size_*.json` |
-| 10+ independent workers | 10 processes all executed tasks; max observed concurrency 10 | `results/workers_*.json` |
-| ≥30% lower median (parallel vs sequential) | 87.2% (I/O-bound), 78.0% (CPU-bound) | `results/sequential_parallel_*.json` |
-| ≥99% task reliability under faults | 100.0% (510/510) with crashes, kills, duplicates, timeouts | `results/reliability_*.json` |
-| ≥80% backend coverage | 94% (line + branch) | `backend/coverage.json` |
+| 100+ tasks in one workflow | 150 tasks / 263 dependencies, 150/150 completed with persisted results; history identical after an API restart | `backend/benchmarks/results/workflow_size_*.json` |
+| 10+ independent workers | 10 worker processes all executed tasks (10–11 each); peak concurrency 10 | `results/workers_*.json` |
+| ≥30% lower median (parallel vs sequential) | 88.5% I/O-bound (10.902 s → 1.253 s), 63.3% CPU-bound (4.277 s → 1.571 s); 10 runs per mode | `results/sequential_parallel_*.json` |
+| ≥99% task reliability under faults | 100.0% (510/510) with transient errors, timeouts, worker crashes, 2 SIGKILLed workers, 62 duplicate messages; 0 duplicate side effects | `results/reliability_*.json` |
+| ≥80% backend coverage | 94.49% line + branch, 110 tests | `backend/coverage.json` |
 
 Methodology, per-run numbers, and one failed run with its root cause are in
 [docs/BENCHMARKS.md](docs/BENCHMARKS.md). Current status is in [PROJECT_STATUS.md](PROJECT_STATUS.md).
@@ -20,9 +20,10 @@ Methodology, per-run numbers, and one failed run with its root cause are in
 
 - **Workflow management**: create, edit, duplicate, delete, search, filter by status, version history,
   import/export (`flowforge.workflow/v1` JSON).
-- **Visual builder** (React Flow): drag-and-drop node library, dependency edges with client-side
-  cycle/duplicate prevention, configuration panel driven by handler schemas, save, validate, execute,
-  minimap/zoom/fit, auto-layout, and a live status overlay during execution.
+- **Visual builder** (React Flow): drag-and-drop task library, orthogonal dependency "pipework" that
+  shows progress during a run, client-side cycle/duplicate prevention, schema-driven inspector, context
+  menus, keyboard shortcuts, minimap/zoom/fit, auto-layout, click-to-locate validation errors,
+  unsaved-change guard, and a live overlay of each task's persisted state. Smooth at 150 tasks.
 - **DAG engine**: Kahn topological sort, concrete cycle paths (Tarjan SCC), missing-reference,
   self-dependency and duplicate-edge detection, level grouping, ready-task identification.
 - **Execution**: sequential and parallel modes over the same definition; per-execution concurrency
@@ -34,8 +35,13 @@ Methodology, per-run numbers, and one failed run with its root cause are in
   idempotent side effects, dead-lettering, lease-based recovery, outbox republishing, coordinated cancellation.
 - **8 task types**: CSV read, validate, transform, deduplicate, export, HTTP request (SSRF-protected),
   delay, registered Python operations (no arbitrary code execution).
-- **Monitoring**: dashboard, execution details with logs and attempts, worker monitor, benchmark
-  center, Prometheus metrics, and a Grafana dashboard.
+- **Monitoring**: overview, per-worker execution timeline (one bar per persisted attempt + a
+  concurrency curve), virtualised task table and log console, worker floor with heartbeat freshness,
+  an evidence-style benchmark center (required vs measured, re-computed verdicts, full run history),
+  Prometheus metrics, and a Grafana dashboard.
+- **Interface**: an original "drafting table" design system (warm paper / graphite themes, one ember
+  accent, status always shown as glyph + label), light and dark modes, responsive down to phones,
+  keyboard-first, no extra UI dependencies. See [docs/FRONTEND.md](docs/FRONTEND.md).
 
 ## Architecture
 
@@ -118,18 +124,38 @@ trends.
 
 ## Screenshots
 
-Screenshots of the UI running against a live 10-worker backend are in [docs/screenshots/](docs/screenshots/).
+All captured against the live 10-worker backend (real data, nothing mocked).
+
+| | |
+|---|---|
+| ![Overview](docs/screenshots/dashboard.png) | ![Builder, 150-task workflow running](docs/screenshots/builder-live-run.png) |
+| ![Execution timeline by worker](docs/screenshots/execution.png) | ![Benchmark evidence](docs/screenshots/benchmarks.png) |
+
+More (dark mode, phone, workers, tasks, Grafana) in [docs/screenshots/](docs/screenshots/).
+
+## Production deployment
+
+Tag a release (`git tag v1.1.0 && git push origin v1.1.0`): GitHub Actions publishes multi-arch images to
+GitHub Container Registry and smoke-tests them. On any Linux VM with Docker:
+
+```bash
+cp .env.prod.example .env.prod   # domain + secrets
+docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --wait
+```
+
+Caddy terminates HTTPS automatically and an nginx password gate protects the UI and API. Details,
+sizing, upgrades and backups: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md#3-production-on-a-single-vm-published-images).
 
 ## Documentation
 
 [ARCHITECTURE](docs/ARCHITECTURE.md) · [DATABASE](docs/DATABASE.md) · [API](docs/API.md) ·
 [BENCHMARKS](docs/BENCHMARKS.md) · [TESTING](docs/TESTING.md) · [DEPLOYMENT](docs/DEPLOYMENT.md) ·
-[DESIGN_DECISIONS](docs/DESIGN_DECISIONS.md) · [IMPLEMENTATION_PLAN](IMPLEMENTATION_PLAN.md) ·
+[DESIGN_DECISIONS](docs/DESIGN_DECISIONS.md) · [FRONTEND](docs/FRONTEND.md) · [IMPLEMENTATION_PLAN](IMPLEMENTATION_PLAN.md) ·
 [PROJECT_STATUS](PROJECT_STATUS.md)
 
 ## Known limitations
 
-- No authentication or multi-tenancy; do not expose the API publicly as-is.
+- No user accounts or multi-tenancy. Public deployments use the single shared-credential password gate in `docker-compose.prod.yml`; do not expose the API without it.
 - The HTTP_REQUEST SSRF check does not defend against DNS rebinding; enforce egress at the network layer too.
 - Timeouts are cooperative for in-thread work; the Celery hard time limit is the backstop.
 - Delivery is at-least-once; idempotency is guaranteed for FlowForge's own handlers, but external

@@ -55,6 +55,66 @@ make frontend-install frontend-dev   # UI on http://localhost:5173 (proxies /api
 On Windows, the repository can live on the Windows filesystem. Run the backend commands inside WSL
 (`wsl -d <distro>`), and run the UI from Windows or WSL. WSL2 forwards `localhost` ports.
 
+## 3. Production on a single VM (published images)
+
+FlowForge's data tasks pass Parquet artifacts between workers through a shared volume, so the whole
+stack belongs on **one Docker host**. Any Linux VM with Docker works (for example Oracle Cloud Free
+Tier Ampere, DigitalOcean, AWS Lightsail, Hetzner). Images are built for `linux/amd64` and
+`linux/arm64`.
+
+**Sizing.** 10 single-slot workers + API + scheduler + PostgreSQL + Redis run comfortably on
+2 vCPU / 4 GB for demo traffic. Use `WORKER_REPLICAS` to scale.
+
+**1. Publish images** (GitHub Actions, `.github/workflows/release.yml`):
+
+```bash
+git tag v1.1.0 && git push origin v1.1.0      # or run "Release images" manually in the Actions tab
+```
+
+This builds and pushes `ghcr.io/<owner>/flowforge-backend` and `ghcr.io/<owner>/flowforge-frontend`
+(tags: version, `latest`, `sha-<commit>`), then a smoke job starts `docker-compose.prod.yml` from the
+published images and checks the password gate (401 without credentials), `/healthz`, the API health,
+the coverage evidence, the recorded benchmarks and the demo workflow. Packages of a private repository
+are private: either make them public (GitHub → Packages → Package settings) or run
+`docker login ghcr.io` on the server with a token that has `read:packages`.
+
+**2. Prepare the server** (once):
+
+```bash
+# Docker Engine + compose plugin: https://docs.docker.com/engine/install/
+sudo ufw allow 22,80,443/tcp            # or the cloud provider's firewall / security list
+git clone https://github.com/<owner>/FLOWFORGE.git && cd FLOWFORGE
+cp .env.prod.example .env.prod && chmod 600 .env.prod
+# set SITE_ADDRESS/PUBLIC_URL to a DNS name pointing at the VM, and fill every empty secret:
+openssl rand -base64 24                 # use for POSTGRES_PASSWORD, BASIC_AUTH_PASSWORD, GRAFANA_ADMIN_PASSWORD
+```
+
+**3. Start:**
+
+```bash
+docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --wait
+docker compose -f docker-compose.prod.yml --env-file .env.prod ps
+curl -s https://flowforge.example.com/healthz                       # ok (no credentials needed)
+curl -s -u reviewer:<password> https://flowforge.example.com/api/v1/health
+```
+
+Only Caddy listens publicly (80/443); it obtains and renews the TLS certificate automatically. The
+nginx **password gate** (HTTP basic auth, credentials from `.env.prod`, stored only as an APR1 hash
+inside the container) protects the UI, the API and the OpenAPI docs. PostgreSQL, Redis and the API
+port are not published. Prometheus/Grafana are opt-in (`--profile monitoring`) and bound to
+`127.0.0.1`; reach them with `ssh -L 3000:localhost:3000 <vm>`.
+
+**Upgrade / rollback:** set `FLOWFORGE_VERSION` (for example `1.1.0` or `sha-abc1234`) in `.env.prod`, then
+`docker compose -f docker-compose.prod.yml --env-file .env.prod pull && … up -d --wait`. Migrations
+run in the one-shot `migrate` service before the API and workers start.
+
+**Backup:**
+`docker compose -f docker-compose.prod.yml exec postgres pg_dump -U flowforge flowforge | gzip > flowforge-$(date +%F).sql.gz`
+
+**What the gate does not do:** it is a single shared credential, not user accounts or RBAC. Keep
+`FAULT_INJECTION_ENABLED=false` (forced in the production file) and remember the HTTP_REQUEST SSRF
+guard does not defend against DNS rebinding — restrict egress at the firewall if the instance is shared.
+
 ## Environment variables
 
 All configuration is read from the environment (or `.env`). See `.env.example` for the full list.

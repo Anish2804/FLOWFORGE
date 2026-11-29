@@ -88,6 +88,24 @@ After a benchmark run measured 89% reliability because restarted workers lacked
 `FAULT_INJECTION_ENABLED`, `scripts/stack.sh` records the stack's configuration and reapplies it to
 any process it restarts. Fleet-wide configuration consistency is a correctness requirement.
 
+### D16 — Evidence is served, not re-typed
+The Benchmark Center reads measurements from `benchmark_runs` and coverage from the recorded
+`coverage.json` through `GET /metrics/coverage`. `python -m app.cli import-benchmarks` loads the
+committed `benchmarks/results/*.json` into a fresh database (idempotent by file name) so a new
+deployment shows the recorded evidence. The UI re-computes each verdict from the measurement and the
+fixed threshold and flags any disagreement with the verdict the benchmark recorded.
+
+### D17 — Frontend without new runtime dependencies
+The redesign added no UI, icon or virtualisation library: the icon set, virtual list, dialog (native
+`<dialog>`), menus, toasts and the execution timeline are small in-repo components. This keeps the
+bundle and the dependency surface small; see [FRONTEND.md](FRONTEND.md).
+
+### D18 — Polling with structural sharing instead of WebSockets
+Execution state already lives in PostgreSQL, so the UI polls it: identical payloads cause no
+re-render, requests never overlap, hidden tabs pause, failures back off exponentially, and polling
+stops when an execution is terminal. This keeps the API stateless and horizontally scalable. Push
+(SSE/WebSocket) remains a documented next step for very large fleets.
+
 ### D9 — Fault injection is a gated test feature
 Transient errors, timeouts and worker crashes are injected through a task's `fault_injection`
 config, honoured only when `FAULT_INJECTION_ENABLED=true`. Production config leaves it off.
