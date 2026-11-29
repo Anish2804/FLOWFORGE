@@ -1,0 +1,11 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  # Metrics are derived from PostgreSQL at scrape time, so one API target covers every
+  # API replica and worker process.
+  - job_name: flowforge-api
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["api:8000"]
