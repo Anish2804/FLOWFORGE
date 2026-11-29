@@ -54,6 +54,11 @@ class Settings(BaseSettings):
 
     fault_injection_enabled: bool = False
 
+    # Public demo: reject every write (POST/PUT/PATCH/DELETE) under /api/v1 unless the request carries
+    # X-Demo-Admin-Token equal to demo_admin_token (empty token = no override possible).
+    demo_read_only: bool = False
+    demo_admin_token: str = ""
+
     # Evidence files served read-only to the Benchmark Center (produced by pytest-cov / benchmarks/*.py).
     coverage_report_path: Path = BACKEND_DIR / "coverage.json"
     benchmark_results_dir: Path = BACKEND_DIR / "benchmarks" / "results"

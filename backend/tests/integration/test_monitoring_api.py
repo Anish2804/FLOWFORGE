@@ -244,3 +244,34 @@ class TestEvidence:
             s.add(_worker("w-x", 1))
         w = client.get(f"{API}/workers").json()[0]
         assert w["offline_after_seconds"] >= 1
+
+
+class TestReadOnlyDemo:
+    def test_writes_rejected_reads_allowed_and_admin_token_overrides(self, client: TestClient, monkeypatch) -> None:
+        from app.core.config import get_settings
+
+        settings = get_settings()
+        monkeypatch.setattr(settings, "demo_read_only", True)
+        monkeypatch.setattr(settings, "demo_admin_token", "owner-token")
+        assert client.get(f"{API}/health").json()["read_only"] is True
+        assert client.get(f"{API}/workflows").status_code == 200
+        denied = client.post(f"{API}/workflows", json={"name": "x", "description": ""})
+        assert denied.status_code == 403 and denied.json()["error"]["code"] == "read_only_demo"
+        assert (
+            client.post(f"{API}/workflows", json={"name": "x"}, headers={"X-Demo-Admin-Token": "wrong"}).status_code
+            == 403
+        )
+        ok = client.post(
+            f"{API}/workflows", json={"name": "x", "description": ""}, headers={"X-Demo-Admin-Token": "owner-token"}
+        )
+        assert ok.status_code == 201
+        assert client.delete(f"{API}/workflows/{ok.json()['id']}").status_code == 403
+
+    def test_empty_admin_token_never_overrides(self, client: TestClient, monkeypatch) -> None:
+        from app.core.config import get_settings
+
+        monkeypatch.setattr(get_settings(), "demo_read_only", True)
+        monkeypatch.setattr(get_settings(), "demo_admin_token", "")
+        r = client.post(f"{API}/workflows", json={"name": "x"}, headers={"X-Demo-Admin-Token": ""})
+        assert r.status_code == 403
+        assert client.get(f"{API}/health").json()["read_only"] is True

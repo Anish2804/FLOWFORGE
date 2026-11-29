@@ -31,5 +31,9 @@ def health(db: Session = Depends(get_db)) -> JSONResponse:
     healthy = all(v == "ok" for v in checks.values())
     return JSONResponse(
         status_code=200 if healthy else 503,
-        content={"status": "ok" if healthy else "degraded", "checks": checks},
+        content={
+            "status": "ok" if healthy else "degraded",
+            "checks": checks,
+            "read_only": get_settings().demo_read_only,
+        },
     )

@@ -244,7 +244,7 @@ class TestActiveExecutionGuard:
 def test_health(client: TestClient) -> None:
     resp = client.get(f"{API}/health")
     assert resp.status_code == 200
-    assert resp.json() == {"status": "ok", "checks": {"database": "ok", "redis": "ok"}}
+    assert resp.json() == {"status": "ok", "checks": {"database": "ok", "redis": "ok"}, "read_only": False}
 
 
 def test_import_helper_creates_draft(client: TestClient) -> None:
