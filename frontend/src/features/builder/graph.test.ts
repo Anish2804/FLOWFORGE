@@ -63,3 +63,15 @@ describe("connection rules", () => {
     expect(uniqueName("DELAY", ["delay_1", "delay_2"])).toBe("delay_3");
   });
 });
+
+describe("edge execution state", () => {
+  it("encodes dependency progress without client-side simulation", async () => {
+    const { edgeState } = await import("./graph");
+    expect(edgeState(undefined, undefined)).toBe("");
+    expect(edgeState("COMPLETED", "RUNNING")).toBe("flow");
+    expect(edgeState("COMPLETED", "COMPLETED")).toBe("done");
+    expect(edgeState("FAILED", "SKIPPED")).toBe("blocked");
+    expect(edgeState("SKIPPED", "SKIPPED")).toBe("muted");
+    expect(edgeState("RUNNING", "PENDING")).toBe("");
+  });
+});

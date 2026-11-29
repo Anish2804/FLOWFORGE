@@ -152,13 +152,37 @@ export const TYPE_LABEL: Record<TaskType, string> = {
   PYTHON_OPERATION: "Python operation",
 };
 
+/** Task-type accents are deliberately low-chroma so they never compete with execution-state colours. */
 export const TYPE_ACCENT: Record<TaskType, string> = {
-  DATA_READ: "#0284c7",
-  DATA_VALIDATE: "#7c3aed",
-  DATA_TRANSFORM: "#0d9488",
-  DATA_DEDUPLICATE: "#c026d3",
-  DATA_EXPORT: "#059669",
-  HTTP_REQUEST: "#ea580c",
-  DELAY: "#64748b",
-  PYTHON_OPERATION: "#4f46e5",
+  DATA_READ: "#5b7a99",
+  DATA_VALIDATE: "#7a6a9e",
+  DATA_TRANSFORM: "#3e8a84",
+  DATA_DEDUPLICATE: "#956a8a",
+  DATA_EXPORT: "#6e8b4e",
+  HTTP_REQUEST: "#b0703a",
+  DELAY: "#8a8476",
+  PYTHON_OPERATION: "#55707f",
 };
+
+export const TYPE_GROUPS: Array<{ label: string; types: TaskType[] }> = [
+  { label: "Data", types: ["DATA_READ", "DATA_VALIDATE", "DATA_TRANSFORM", "DATA_DEDUPLICATE", "DATA_EXPORT"] },
+  { label: "Integration", types: ["HTTP_REQUEST"] },
+  { label: "Compute & control", types: ["PYTHON_OPERATION", "DELAY"] },
+];
+
+const ACTIVE_TASK = new Set(["QUEUED", "RUNNING", "RETRYING"]);
+
+/**
+ * Visual state of a dependency edge (prerequisite -> dependent) during an execution:
+ *  flow    — prerequisite done, dependent is executing (data is moving)
+ *  done    — prerequisite completed (dependency satisfied)
+ *  blocked — prerequisite failed or was cancelled
+ *  muted   — dependent was skipped
+ */
+export function edgeState(source?: string, target?: string): "" | "flow" | "done" | "blocked" | "muted" {
+  if (!source && !target) return "";
+  if (target === "SKIPPED") return source === "FAILED" ? "blocked" : "muted";
+  if (source === "FAILED" || source === "CANCELLED") return "blocked";
+  if (source === "COMPLETED") return target && ACTIVE_TASK.has(target) ? "flow" : "done";
+  return "";
+}
