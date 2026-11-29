@@ -184,3 +184,63 @@ def test_json_log_formatter_redacts_secrets() -> None:
     rec.worker_id = "w1"
     out = json.loads(JsonFormatter().format(rec))
     assert out["msg"] == "hello world" and out["password"] == "***" and out["worker_id"] == "w1"
+
+
+class TestEvidence:
+    def test_coverage_endpoint_reads_recorded_report(self, client: TestClient, tmp_path, monkeypatch) -> None:
+        from app.core.config import get_settings
+
+        report = tmp_path / "coverage.json"
+        report.write_text(
+            json.dumps(
+                {
+                    "meta": {"timestamp": "2026-11-29T12:00:00", "version": "7.17.5", "branch_coverage": True},
+                    "totals": {
+                        "percent_covered": 91.234,
+                        "percent_statements_covered": 93.0,
+                        "percent_branches_covered": 85.5,
+                        "num_statements": 100,
+                        "covered_lines": 93,
+                        "num_branches": 20,
+                        "covered_branches": 17,
+                    },
+                }
+            )
+        )
+        monkeypatch.setattr(get_settings(), "coverage_report_path", report)
+        body = client.get(f"{API}/metrics/coverage").json()
+        assert body["available"] is True and body["percent_covered"] == 91.23
+        assert body["target_percent"] == 80.0 and body["target_met"] is True
+        assert body["measured_at"] == "2026-11-29T12:00:00" and body["branch_coverage"] is True
+
+        report.write_text(json.dumps({"meta": {}, "totals": {"percent_covered": 42.0}}))
+        assert client.get(f"{API}/metrics/coverage").json()["target_met"] is False
+
+        monkeypatch.setattr(get_settings(), "coverage_report_path", tmp_path / "missing.json")
+        missing = client.get(f"{API}/metrics/coverage").json()
+        assert missing["available"] is False and "percent_covered" not in missing
+
+    def test_import_benchmark_results_is_idempotent(self, client: TestClient, tmp_path) -> None:
+        from app.services.metrics import import_benchmark_results
+
+        doc = {
+            "name": "Reliability",
+            "kind": "reliability",
+            "parameters": {"n": 1},
+            "results": {"reliability_percent": 100.0, "target_met": True},
+        }
+        (tmp_path / "reliability_20261129T124237Z.json").write_text(json.dumps(doc))
+        (tmp_path / "notes.json").write_text("{}")  # not a result file name: ignored
+        with session_scope() as s:
+            assert import_benchmark_results(s, tmp_path) == (1, 1)
+        with session_scope() as s:
+            assert import_benchmark_results(s, tmp_path) == (0, 2)
+        runs = client.get(f"{API}/metrics/benchmarks").json()
+        assert len(runs) == 1 and runs[0]["results"]["raw_file"] == "reliability_20261129T124237Z.json"
+        assert runs[0]["created_at"].startswith("2026-11-29T12:42:37")
+
+    def test_worker_reports_offline_threshold(self, client: TestClient) -> None:
+        with session_scope() as s:
+            s.add(_worker("w-x", 1))
+        w = client.get(f"{API}/workers").json()[0]
+        assert w["offline_after_seconds"] >= 1

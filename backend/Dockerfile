@@ -13,6 +13,9 @@ COPY alembic.ini pyproject.toml ./
 COPY migrations ./migrations
 COPY app ./app
 COPY samples ./samples
+# Recorded evidence shown read-only in the Benchmark Center (never regenerated in the image).
+COPY coverage.json ./coverage.json
+COPY benchmarks/results ./benchmarks/results
 
 RUN useradd --create-home --uid 10001 flowforge \
     && mkdir -p /app/data/input /app/data/output /app/data/artifacts \

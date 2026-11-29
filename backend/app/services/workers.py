@@ -27,6 +27,7 @@ class WorkerRead(BaseModel):
     started_at: datetime
     last_heartbeat: datetime
     seconds_since_heartbeat: float
+    offline_after_seconds: int
 
 
 class WorkerDetail(WorkerRead):
@@ -71,6 +72,7 @@ def _read(w: Worker, now: datetime, active: dict[str, int], attempts: dict[str, 
         started_at=w.started_at,
         last_heartbeat=w.last_heartbeat,
         seconds_since_heartbeat=round((now - w.last_heartbeat).total_seconds(), 1),
+        offline_after_seconds=get_settings().worker_offline_seconds,
     )
 
 

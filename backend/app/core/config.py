@@ -54,7 +54,13 @@ class Settings(BaseSettings):
 
     fault_injection_enabled: bool = False
 
-    @field_validator("input_dir", "output_dir", "artifacts_dir", mode="after")
+    # Evidence files served read-only to the Benchmark Center (produced by pytest-cov / benchmarks/*.py).
+    coverage_report_path: Path = BACKEND_DIR / "coverage.json"
+    benchmark_results_dir: Path = BACKEND_DIR / "benchmarks" / "results"
+
+    @field_validator(
+        "input_dir", "output_dir", "artifacts_dir", "coverage_report_path", "benchmark_results_dir", mode="after"
+    )
     @classmethod
     def _absolute(cls, v: Path) -> Path:
         return v if v.is_absolute() else (BACKEND_DIR / v).resolve()

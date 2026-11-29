@@ -2,6 +2,7 @@
 
 python -m app.cli generate-sample-data [--rows 2000]   # synthetic customers.csv in INPUT_DIR
 python -m app.cli seed-demo                            # import the Customer Data Preparation Pipeline
+python -m app.cli import-benchmarks                    # load recorded benchmarks/results/*.json
 """
 
 from __future__ import annotations
@@ -19,6 +20,7 @@ from app.core.config import get_settings
 from app.database.session import session_scope
 from app.models import Workflow
 from app.schemas.workflow import WorkflowDefinition
+from app.services.metrics import import_benchmark_results
 from app.services.workflows import import_definition
 
 SAMPLES = Path(__file__).resolve().parents[1] / "samples"
@@ -125,9 +127,14 @@ def main() -> None:
     g = sub.add_parser("generate-sample-data")
     g.add_argument("--rows", type=int, default=2000)
     sub.add_parser("seed-demo")
+    sub.add_parser("import-benchmarks")
     args = p.parse_args()
     if args.cmd == "generate-sample-data":
         print(generate_sample_data(args.rows))
+    elif args.cmd == "import-benchmarks":
+        with session_scope() as s:
+            added, skipped = import_benchmark_results(s)
+        print(f"imported {added} benchmark result file(s), skipped {skipped} already recorded")
     else:
         print(seed_demo())
 

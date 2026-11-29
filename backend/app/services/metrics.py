@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
-from datetime import timedelta
+import json
+import re
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
 from typing import Any
 
 from sqlalchemy import func, select
@@ -139,3 +142,66 @@ def benchmarks(session: Session, kind: str | None = None, limit: int = 100) -> l
         }
         for b in session.scalars(stmt).all()
     ]
+
+
+COVERAGE_TARGET_PERCENT = 80.0
+
+
+def coverage_report(path: Path | None = None) -> dict[str, Any]:
+    """Totals from the coverage.py JSON report (pytest --cov-report=json). Never invents a value:
+    a missing or unreadable report is returned as ``available: false``."""
+    path = path or get_settings().coverage_report_path
+    base: dict[str, Any] = {"target_percent": COVERAGE_TARGET_PERCENT, "source": path.name}
+    try:
+        doc = json.loads(path.read_text(encoding="utf-8"))
+        totals, meta = doc["totals"], doc.get("meta", {})
+        percent = float(totals["percent_covered"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return base | {"available": False}
+    return base | {
+        "available": True,
+        "percent_covered": round(percent, 2),
+        "percent_statements_covered": round(float(totals.get("percent_statements_covered", percent)), 2),
+        "percent_branches_covered": (
+            round(float(totals["percent_branches_covered"]), 2) if "percent_branches_covered" in totals else None
+        ),
+        "num_statements": totals.get("num_statements"),
+        "covered_lines": totals.get("covered_lines"),
+        "num_branches": totals.get("num_branches"),
+        "covered_branches": totals.get("covered_branches"),
+        "branch_coverage": bool(meta.get("branch_coverage", False)),
+        "measured_at": meta.get("timestamp"),
+        "tool_version": meta.get("version"),
+        "target_met": percent >= COVERAGE_TARGET_PERCENT,
+    }
+
+
+_STAMP = re.compile(r"_(\d{8}T\d{6}Z)\.json$")
+
+
+def import_benchmark_results(session: Session, directory: Path | None = None) -> tuple[int, int]:
+    """Load recorded benchmarks/results/*.json files into benchmark_runs (idempotent by raw file name).
+    Used to show the recorded evidence on a fresh database; it never runs or alters a benchmark."""
+    directory = directory or get_settings().benchmark_results_dir
+    known = {
+        (r or {}).get("raw_file") for r in session.scalars(select(BenchmarkRun.results)).all() if isinstance(r, dict)
+    }
+    added = skipped = 0
+    for path in sorted(directory.glob("*.json")):
+        match = _STAMP.search(path.name)
+        if path.name in known or not match:
+            skipped += 1
+            continue
+        doc = json.loads(path.read_text(encoding="utf-8"))
+        session.add(
+            BenchmarkRun(
+                name=doc["name"],
+                kind=doc["kind"],
+                parameters=doc.get("parameters", {}),
+                results=doc["results"] | {"raw_file": path.name},
+                created_at=datetime.strptime(match.group(1), "%Y%m%dT%H%M%SZ").replace(tzinfo=UTC),
+            )
+        )
+        added += 1
+    session.flush()
+    return added, skipped

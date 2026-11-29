@@ -28,6 +28,12 @@ def metrics_benchmarks(
     return svc.benchmarks(db, kind=kind, limit=limit)
 
 
+@router.get("/metrics/coverage")
+def metrics_coverage() -> dict[str, Any]:
+    """Backend test coverage from the recorded coverage.py JSON report (read-only evidence)."""
+    return svc.coverage_report()
+
+
 @prometheus_router.get("/metrics", include_in_schema=False)
 def prometheus_metrics() -> Response:
     return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)

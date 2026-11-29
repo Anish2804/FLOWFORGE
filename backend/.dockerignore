@@ -1,10 +1,9 @@
 .run
 data
-benchmarks/results
+benchmarks/results/locust_*
 tests
 __pycache__
 .pytest_cache
 .ruff_cache
 .coverage
-coverage.json
 htmlcov
