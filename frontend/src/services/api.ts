@@ -67,7 +67,7 @@ function qs(params: Record<string, string | number | boolean | undefined | null>
 }
 
 export const api = {
-  health: () => request<{ status: string; checks: Record<string, string> }>("GET", "/health"),
+  health: () => request<{ status: string; checks: Record<string, string>; read_only?: boolean }>("GET", "/health"),
 
   listWorkflows: (p: { search?: string; status?: WorkflowStatus | ""; limit?: number; offset?: number }) =>
     request<Page<Workflow>>("GET", `/workflows${qs(p)}`),

@@ -17,7 +17,7 @@ const NAV = [
   { to: "/benchmarks", label: "Benchmarks", icon: I.evidence, key: "b" },
 ];
 
-type Health = { status: string; checks: Record<string, string> } | undefined;
+type Health = { status: string; checks: Record<string, string>; read_only?: boolean } | undefined;
 const HealthContext = createContext<{ health: Health; error: Error | undefined }>({ health: undefined, error: undefined });
 /** One shared /health poll for the whole app (the rail and the overview both read it). */
 export const useHealth = () => useContext(HealthContext);
@@ -224,6 +224,12 @@ export function Layout() {
           </header>
           <main id="main" className={`relative min-h-0 flex-1 ${builder ? "overflow-hidden" : "overflow-auto"}`}>
             <ConnectionBanner />
+            {health?.read_only && (
+              <div role="note" className="flex items-center gap-2 border-b border-line bg-ember-wash px-4 py-1.5 text-[12.5px] text-ink sm:px-8">
+                <I.evidence size={14} className="shrink-0 text-ember" />
+                <span><strong className="font-medium">Read-only public demo.</strong> Browse workflows, live executions, workers and the benchmark evidence; creating, editing and running are disabled.</span>
+              </div>
+            )}
             <Outlet />
           </main>
         </div>
