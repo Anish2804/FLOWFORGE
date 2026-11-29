@@ -1,0 +1,65 @@
+{
+  "name": "Recovery scenarios",
+  "kind": "recovery",
+  "parameters": {
+    "kills": 3
+  },
+  "results": {
+    "worker_interruption": {
+      "workers_killed": [
+        "worker-01",
+        "worker-02",
+        "worker-03"
+      ],
+      "execution_status": "COMPLETED",
+      "lost_attempts_recovered": 3,
+      "seconds_from_kill_to_replacement_start": [
+        10.0,
+        10.0,
+        10.0
+      ],
+      "all_tasks_completed": true,
+      "pass": true
+    },
+    "control_plane_restart": {
+      "scheduler_stopped": true,
+      "api_restarted": true,
+      "execution_status": "COMPLETED",
+      "duration_ms": 6554,
+      "pass": true
+    },
+    "target_met": true,
+    "environment": {
+      "timestamp_utc": "2026-11-29T13:34:22.315395+00:00",
+      "platform": "Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.43",
+      "kernel": "6.18.33.2-microsoft-standard-WSL2",
+      "cpu_model": "11th Gen Intel(R) Core(TM) i5-1135G7 @ 2.40GHz",
+      "logical_cpus": 8,
+      "memory_gb_visible": 3.7,
+      "python": "3.14.4",
+      "packages": {
+        "fastapi": "0.165.0",
+        "celery": "5.7.0",
+        "sqlalchemy": "2.1.9",
+        "psycopg": "3.3.9",
+        "redis": "8.2.0",
+        "pandas": "3.1.1"
+      },
+      "postgres": "postgres (PostgreSQL) 16.15",
+      "redis": "Redis server v=7.4.12 sha=00000000:0 mal",
+      "online_workers": 10,
+      "worker_ids": [
+        "worker-01",
+        "worker-02",
+        "worker-03",
+        "worker-04",
+        "worker-05",
+        "worker-06",
+        "worker-07",
+        "worker-08",
+        "worker-09",
+        "worker-10"
+      ]
+    }
+  }
+}

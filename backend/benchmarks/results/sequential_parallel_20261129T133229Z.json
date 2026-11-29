@@ -1,0 +1,103 @@
+{
+  "name": "Sequential vs parallel (io, 22 tasks)",
+  "kind": "sequential_parallel",
+  "parameters": {
+    "workload": "io",
+    "tasks": 20,
+    "runs": 10,
+    "warmup": 1,
+    "seconds": 0.5,
+    "iterations": 400000
+  },
+  "results": {
+    "workflow_id": "9a1020bb-a4fe-4715-9bb0-ff84943aa763",
+    "workload": "io",
+    "workflow_tasks": 22,
+    "independent_tasks": 20,
+    "dependency_structure": "source -> N independent tasks -> sink",
+    "task_definition": {
+      "task_type": "DELAY",
+      "configuration": {
+        "seconds": 0.5
+      }
+    },
+    "worker_count": 10,
+    "parallel_concurrency_limit": 10,
+    "sequential_runs_s": [
+      10.902,
+      10.971,
+      10.882,
+      10.909,
+      10.866,
+      10.944,
+      10.908,
+      10.889,
+      10.902,
+      10.884
+    ],
+    "parallel_runs_s": [
+      1.274,
+      1.313,
+      1.273,
+      1.253,
+      1.251,
+      1.244,
+      1.262,
+      1.247,
+      1.241,
+      1.254
+    ],
+    "sequential": {
+      "n": 10,
+      "median": 10.902,
+      "mean": 10.9057,
+      "stdev": 0.03102346781962924,
+      "min": 10.866,
+      "max": 10.971
+    },
+    "parallel": {
+      "n": 10,
+      "median": 1.2534999999999998,
+      "mean": 1.2612,
+      "stdev": 0.021384314085069172,
+      "min": 1.241,
+      "max": 1.313
+    },
+    "improvement_percent": 88.5,
+    "speedup_x": 8.7,
+    "target_percent": 30.0,
+    "target_met": true,
+    "environment": {
+      "timestamp_utc": "2026-11-29T13:30:13.305278+00:00",
+      "platform": "Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.43",
+      "kernel": "6.18.33.2-microsoft-standard-WSL2",
+      "cpu_model": "11th Gen Intel(R) Core(TM) i5-1135G7 @ 2.40GHz",
+      "logical_cpus": 8,
+      "memory_gb_visible": 3.7,
+      "python": "3.14.4",
+      "packages": {
+        "fastapi": "0.165.0",
+        "celery": "5.7.0",
+        "sqlalchemy": "2.1.9",
+        "psycopg": "3.3.9",
+        "redis": "8.2.0",
+        "pandas": "3.1.1"
+      },
+      "postgres": "postgres (PostgreSQL) 16.15",
+      "redis": "Redis server v=7.4.12 sha=00000000:0 mal",
+      "online_workers": 10,
+      "worker_ids": [
+        "worker-01",
+        "worker-02",
+        "worker-03",
+        "worker-04",
+        "worker-05",
+        "worker-06",
+        "worker-07",
+        "worker-08",
+        "worker-09",
+        "worker-10"
+      ]
+    }
+  }
+}

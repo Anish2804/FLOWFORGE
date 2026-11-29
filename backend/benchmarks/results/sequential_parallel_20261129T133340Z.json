@@ -1,0 +1,106 @@
+{
+  "name": "Sequential vs parallel (cpu, 22 tasks)",
+  "kind": "sequential_parallel",
+  "parameters": {
+    "workload": "cpu",
+    "tasks": 20,
+    "runs": 10,
+    "warmup": 1,
+    "seconds": 0.5,
+    "iterations": 400000
+  },
+  "results": {
+    "workflow_id": "2ef70059-f022-4edc-a2ce-70b6fd649532",
+    "workload": "cpu",
+    "workflow_tasks": 22,
+    "independent_tasks": 20,
+    "dependency_structure": "source -> N independent tasks -> sink",
+    "task_definition": {
+      "task_type": "PYTHON_OPERATION",
+      "configuration": {
+        "operation": "cpu_work",
+        "params": {
+          "iterations": 400000
+        }
+      }
+    },
+    "worker_count": 10,
+    "parallel_concurrency_limit": 10,
+    "sequential_runs_s": [
+      4.268,
+      4.193,
+      4.235,
+      4.312,
+      4.192,
+      4.551,
+      4.287,
+      4.472,
+      4.217,
+      5.055
+    ],
+    "parallel_runs_s": [
+      1.217,
+      1.277,
+      1.208,
+      1.216,
+      1.63,
+      1.63,
+      1.884,
+      1.511,
+      1.941,
+      1.895
+    ],
+    "sequential": {
+      "n": 10,
+      "median": 4.2775,
+      "mean": 4.3782,
+      "stdev": 0.2660454430689948,
+      "min": 4.192,
+      "max": 5.055
+    },
+    "parallel": {
+      "n": 10,
+      "median": 1.5705,
+      "mean": 1.5409,
+      "stdev": 0.30016530630822597,
+      "min": 1.208,
+      "max": 1.941
+    },
+    "improvement_percent": 63.28,
+    "speedup_x": 2.72,
+    "target_percent": 30.0,
+    "target_met": true,
+    "environment": {
+      "timestamp_utc": "2026-11-29T13:32:30.628479+00:00",
+      "platform": "Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.43",
+      "kernel": "6.18.33.2-microsoft-standard-WSL2",
+      "cpu_model": "11th Gen Intel(R) Core(TM) i5-1135G7 @ 2.40GHz",
+      "logical_cpus": 8,
+      "memory_gb_visible": 3.7,
+      "python": "3.14.4",
+      "packages": {
+        "fastapi": "0.165.0",
+        "celery": "5.7.0",
+        "sqlalchemy": "2.1.9",
+        "psycopg": "3.3.9",
+        "redis": "8.2.0",
+        "pandas": "3.1.1"
+      },
+      "postgres": "postgres (PostgreSQL) 16.15",
+      "redis": "Redis server v=7.4.12 sha=00000000:0 mal",
+      "online_workers": 10,
+      "worker_ids": [
+        "worker-01",
+        "worker-02",
+        "worker-03",
+        "worker-04",
+        "worker-05",
+        "worker-06",
+        "worker-07",
+        "worker-08",
+        "worker-09",
+        "worker-10"
+      ]
+    }
+  }
+}
