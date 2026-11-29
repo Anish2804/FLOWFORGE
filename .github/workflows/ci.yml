@@ -82,3 +82,19 @@ jobs:
         run: docker compose build
       - name: Validate compose file
         run: docker compose config --quiet
+      - name: Validate production compose file (secrets are required, so dummy values here)
+        env:
+          POSTGRES_PASSWORD: ci
+          BASIC_AUTH_USER: ci
+          BASIC_AUTH_PASSWORD: ci
+          GRAFANA_ADMIN_PASSWORD: ci
+        run: docker compose -f docker-compose.prod.yml --profile monitoring config --quiet
+      - name: Password gate answers 401 without credentials and 200 with them
+        run: |
+          docker network create gate
+          docker run -d --name api --network gate redis:7-alpine
+          docker run -d --name ui --network gate -p 8080:80 -e BASIC_AUTH_USER=ci -e BASIC_AUTH_PASSWORD=ci-pass flowforge-frontend:local
+          sleep 3
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/)" = "401"
+          test "$(curl -s -o /dev/null -w '%{http_code}' -u ci:ci-pass http://localhost:8080/)" = "200"
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/healthz)" = "200"

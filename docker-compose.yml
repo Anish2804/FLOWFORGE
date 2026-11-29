@@ -55,7 +55,8 @@ services:
     command: >
       sh -c "alembic upgrade head &&
              python -m app.cli generate-sample-data --rows 2000 &&
-             python -m app.cli seed-demo"
+             python -m app.cli seed-demo &&
+             python -m app.cli import-benchmarks"
 
   api:
     <<: *backend
@@ -94,6 +95,9 @@ services:
     image: flowforge-frontend:local
     restart: unless-stopped
     ports: ["${FRONTEND_HOST_PORT:-8080}:80"]
+    environment: # optional password gate (off when unset); see docs/DEPLOYMENT.md
+      BASIC_AUTH_USER: ${BASIC_AUTH_USER:-}
+      BASIC_AUTH_PASSWORD: ${BASIC_AUTH_PASSWORD:-}
     depends_on:
       api: { condition: service_healthy }
 

@@ -1,0 +1,146 @@
+# Production stack for a single Docker host (VM), using the images published by
+# .github/workflows/release.yml. Only Caddy is reachable from the internet (80/443, automatic HTTPS);
+# the UI and API sit behind the nginx password gate. See docs/DEPLOYMENT.md.
+#
+#   cp .env.prod.example .env.prod      # then set the secrets
+#   docker compose -f docker-compose.prod.yml --env-file .env.prod up -d
+#   docker compose -f docker-compose.prod.yml --env-file .env.prod --profile monitoring up -d   # + Prometheus/Grafana
+name: flowforge-prod
+
+x-backend: &backend
+  image: ${FLOWFORGE_REGISTRY:-ghcr.io/anish2804}/flowforge-backend:${FLOWFORGE_VERSION:-latest}
+  restart: unless-stopped
+  environment: &backend-env
+    FLOWFORGE_ENV: production
+    DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-flowforge}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env.prod}@postgres:5432/${POSTGRES_DB:-flowforge}
+    REDIS_URL: redis://redis:6379/0
+    CELERY_BROKER_URL: redis://redis:6379/0
+    CORS_ORIGINS: ${PUBLIC_URL:-http://localhost}
+    LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    FAULT_INJECTION_ENABLED: "false"
+  volumes:
+    - flowforge_data:/app/data # shared by all workers: task artifacts are passed through this volume
+  depends_on: &backend-deps
+    postgres: { condition: service_healthy }
+    redis: { condition: service_healthy }
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-flowforge}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env.prod}
+      POSTGRES_DB: ${POSTGRES_DB:-flowforge}
+    command: ["postgres", "-c", "max_connections=300"]
+    volumes: [flowforge_pg:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes: [flowforge_redis:/data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  # One-shot: migrations, synthetic sample data, the demo workflow and the recorded benchmark evidence.
+  migrate:
+    <<: *backend
+    restart: "no"
+    command: >
+      sh -c "alembic upgrade head &&
+             python -m app.cli generate-sample-data --rows 2000 &&
+             python -m app.cli seed-demo &&
+             python -m app.cli import-benchmarks"
+
+  api:
+    <<: *backend
+    depends_on:
+      <<: *backend-deps
+      migrate: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(urllib.request.urlopen('http://localhost:8000/api/v1/health').status!=200)"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  scheduler:
+    <<: *backend
+    command: ["python", "-m", "app.workers.scheduler"]
+    depends_on:
+      <<: *backend-deps
+      migrate: { condition: service_completed_successfully }
+
+  worker:
+    <<: *backend
+    command: ["celery", "-A", "app.workers.celery_app:celery_app", "worker", "--pool=prefork", "--concurrency=1",
+              "--loglevel=INFO", "--without-gossip", "--without-mingle", "--hostname=worker@%h"]
+    deploy:
+      replicas: ${WORKER_REPLICAS:-10}
+    stop_grace_period: 60s
+    depends_on:
+      <<: *backend-deps
+      migrate: { condition: service_completed_successfully }
+
+  frontend:
+    image: ${FLOWFORGE_REGISTRY:-ghcr.io/anish2804}/flowforge-frontend:${FLOWFORGE_VERSION:-latest}
+    restart: unless-stopped
+    environment:
+      BASIC_AUTH_USER: ${BASIC_AUTH_USER:?set BASIC_AUTH_USER in .env.prod}
+      BASIC_AUTH_PASSWORD: ${BASIC_AUTH_PASSWORD:?set BASIC_AUTH_PASSWORD in .env.prod}
+    depends_on:
+      api: { condition: service_healthy }
+
+  # TLS terminator. SITE_ADDRESS=flowforge.example.com gets a Let's Encrypt certificate automatically;
+  # ":80" serves plain HTTP (only for a first smoke test — basic auth needs HTTPS).
+  caddy:
+    image: caddy:2.10-alpine
+    restart: unless-stopped
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-:80}
+    ports: ["80:80", "443:443", "443:443/udp"]
+    volumes:
+      - ./infrastructure/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on: [frontend]
+
+  prometheus:
+    profiles: [monitoring]
+    image: prom/prometheus:v3.5.0
+    restart: unless-stopped
+    volumes:
+      - ./infrastructure/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports: ["127.0.0.1:9090:9090"] # reach it through an SSH tunnel
+    depends_on:
+      api: { condition: service_healthy }
+
+  grafana:
+    profiles: [monitoring]
+    image: grafana/grafana:12.1.0
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?set GRAFANA_ADMIN_PASSWORD in .env.prod}
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/flowforge.json
+    volumes:
+      - ./infrastructure/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./infrastructure/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports: ["127.0.0.1:3000:3000"]
+    depends_on: [prometheus]
+
+volumes:
+  flowforge_pg:
+  flowforge_redis:
+  flowforge_data:
+  caddy_data:
+  caddy_config:

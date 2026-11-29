@@ -1,0 +1,10 @@
+# Public entry point. With a domain name in SITE_ADDRESS, Caddy obtains and renews a TLS
+# certificate automatically and redirects HTTP to HTTPS.
+{$SITE_ADDRESS} {
+	encode zstd gzip
+	reverse_proxy frontend:80
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+}
