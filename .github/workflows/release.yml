@@ -68,6 +68,8 @@ jobs:
       GRAFANA_ADMIN_PASSWORD: smoke-test-only
       WORKER_REPLICAS: "2"
       SITE_ADDRESS: ":80"
+      DEMO_READ_ONLY: "true"
+      DEMO_ADMIN_TOKEN: smoke-admin-token
     steps:
       - uses: actions/checkout@v4
       - name: Select the images built by this run (image references must be lowercase)
@@ -88,17 +90,13 @@ jobs:
           test "$(curl -sf -u smoke:smoke-test-only http://localhost/api/v1/metrics/benchmarks | python3 -c 'import json,sys; print(len(json.load(sys.stdin)))')" -gt 0
           curl -sf -u smoke:smoke-test-only "http://localhost/api/v1/workflows?search=Customer" | grep -q 'Customer Data Preparation Pipeline'
           echo "production images: gate, API, coverage evidence, benchmark evidence and demo workflow OK"
-      - name: Execute the demo workflow on the published images
+      - name: Read-only demo refuses writes; the owner token and the demo seeder work
         run: |
           set -e
-          A="-sf -u smoke:smoke-test-only"
-          WF=$(curl $A "http://localhost/api/v1/workflows?search=Customer" | python3 -c 'import json,sys; print(json.load(sys.stdin)["items"][0]["id"])')
-          EX=$(curl $A -X POST -H 'Content-Type: application/json' -d '{"mode":"PARALLEL"}' "http://localhost/api/v1/workflows/$WF/execute" | python3 -c 'import json,sys; print(json.load(sys.stdin)["id"])')
-          for i in $(seq 1 60); do
-            S=$(curl $A "http://localhost/api/v1/executions/$EX" | python3 -c 'import json,sys; print(json.load(sys.stdin)["status"])')
-            case "$S" in COMPLETED) echo "demo execution COMPLETED"; exit 0;; FAILED|CANCELLED) echo "demo execution $S"; exit 1;; esac
-            sleep 2
-          done
-          echo "demo execution did not finish in time"; exit 1
+          A="-s -u smoke:smoke-test-only"
+          test "$(curl $A -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' -d '{"name":"x"}' http://localhost/api/v1/workflows)" = "403"
+          curl $A http://localhost/api/v1/health | grep -q '"read_only":true'
+          docker compose -f docker-compose.prod.yml exec -T api python - < scripts/seed_demo_runs.py | tee seed.log
+          test "$(grep -c COMPLETED seed.log)" = "3"
       - if: always()
         run: docker compose -f docker-compose.prod.yml logs --tail 80 migrate api worker frontend || true

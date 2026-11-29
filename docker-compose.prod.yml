@@ -1,6 +1,7 @@
 # Production stack for a single Docker host (VM), using the images published by
-# .github/workflows/release.yml. Only Caddy is reachable from the internet (80/443, automatic HTTPS);
-# the UI and API sit behind the nginx password gate. See docs/DEPLOYMENT.md.
+# .github/workflows/release.yml. Only Caddy is reachable from the internet (80/443, automatic HTTPS).
+# Default mode is a public read-only demo; an optional nginx password gate can sit in front of it.
+# One-command server setup: scripts/deploy_vm.sh. See docs/DEPLOYMENT.md.
 #
 #   cp .env.prod.example .env.prod      # then set the secrets
 #   docker compose -f docker-compose.prod.yml --env-file .env.prod up -d
@@ -18,6 +19,10 @@ x-backend: &backend
     CORS_ORIGINS: ${PUBLIC_URL:-http://localhost}
     LOG_LEVEL: ${LOG_LEVEL:-INFO}
     FAULT_INJECTION_ENABLED: "false"
+    # Public read-only demo by default: browsing works, writes return 403 unless the request carries
+    # X-Demo-Admin-Token (the owner's token from .env.prod). Set DEMO_READ_ONLY=false for a private instance.
+    DEMO_READ_ONLY: ${DEMO_READ_ONLY:-true}
+    DEMO_ADMIN_TOKEN: ${DEMO_ADMIN_TOKEN:-}
   volumes:
     - flowforge_data:/app/data # shared by all workers: task artifacts are passed through this volume
   depends_on: &backend-deps
@@ -94,8 +99,9 @@ services:
     image: ${FLOWFORGE_REGISTRY:-ghcr.io/anish2804}/flowforge-frontend:${FLOWFORGE_VERSION:-latest}
     restart: unless-stopped
     environment:
-      BASIC_AUTH_USER: ${BASIC_AUTH_USER:?set BASIC_AUTH_USER in .env.prod}
-      BASIC_AUTH_PASSWORD: ${BASIC_AUTH_PASSWORD:?set BASIC_AUTH_PASSWORD in .env.prod}
+      # optional password gate in front of everything (leave empty for an open read-only demo)
+      BASIC_AUTH_USER: ${BASIC_AUTH_USER:-}
+      BASIC_AUTH_PASSWORD: ${BASIC_AUTH_PASSWORD:-}
     depends_on:
       api: { condition: service_healthy }
 
