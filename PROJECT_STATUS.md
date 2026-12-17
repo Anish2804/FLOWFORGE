@@ -53,7 +53,7 @@ Details in [docs/FRONTEND.md](docs/FRONTEND.md).
 
 ## Tests executed (latest)
 - Backend: `pytest --cov=app --cov-branch` → **112 passed, 0 failed**, coverage 94.51%; `ruff check` and `ruff format --check` clean.
-- Frontend: `tsc -b` clean, **22 Vitest tests passed**, production build OK.
+- Frontend: `tsc -b` clean, **23 Vitest tests passed**, production build OK.
 
 ## CI / release
 - CI (`.github/workflows/ci.yml`): lint + backend tests with the ≥80% coverage gate on PostgreSQL/Redis,

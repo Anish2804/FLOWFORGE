@@ -32,7 +32,7 @@ export function WorkerMonitorPage() {
   return (
     <Page wide>
       <PageHeader eyebrow="Distributed execution" title="Workers"
-        subtitle={`Independent Celery processes with one execution slot each. Health is derived from heartbeats; ${SNAPSHOT ? "shown as recorded, with one worker killed on purpose" : "refreshed every 2 s"}.`}
+        subtitle={`Independent Celery processes with one execution slot each. Health is derived from heartbeats; ${SNAPSHOT ? "shown as recorded" : "refreshed every 2 s"}.`}
         actions={<>
           <Segmented<Scope> label="Which workers" size="sm" value={scope} onChange={setScope}
             options={[{ value: "live", label: "Running" }, { value: "all", label: "Include stopped", count: all.length }]} />

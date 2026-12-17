@@ -152,7 +152,7 @@ function RecordedBanner() {
       <I.evidence size={14} className="mt-[3px] shrink-0 text-ember" />
       <span>
         <strong className="font-medium">Recorded demo, not a live server.</strong> Real runs captured from the 10-worker system
-        {captured ? ` on ${formatDateTime(captured)}` : ""}; one run fails and one worker was killed on purpose to show recovery. Creating, editing and running are disabled.{" "}
+        {captured ? ` on ${formatDateTime(captured)}` : ""}; one run fails and one worker is killed mid-run on purpose, to show recovery. Creating, editing and running are disabled.{" "}
         <a className="link" href={REPO} target="_blank" rel="noreferrer">Source and setup on GitHub</a>
       </span>
     </div>

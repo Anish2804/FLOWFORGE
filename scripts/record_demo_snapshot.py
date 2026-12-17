@@ -1,10 +1,11 @@
 """Record a running FlowForge stack for the static GitHub Pages demo (frontend/demo-snapshot/).
 
     python scripts/record_demo_snapshot.py --api http://localhost:8000/api/v1 --token <DEMO_ADMIN_TOKEN> \
-        --kill-command "docker kill <one worker container>"
+        --kill-command "docker kill <worker container>" --restart-command "docker start <worker container>"
 
 Runs real workflows on the given (fresh) stack and stores the API's own JSON responses. Nothing is
-synthesised or edited. The resilience scenarios need FAULT_INJECTION_ENABLED=true on that stack.
+synthesised or edited. A warm-up workflow runs first and is deleted, so cold workers (first pandas import)
+do not distort the recorded timings. The resilience scenarios need FAULT_INJECTION_ENABLED=true on that stack.
 """
 
 from __future__ import annotations
@@ -37,7 +38,8 @@ class Client:
             headers={"Content-Type": "application/json", "X-Demo-Admin-Token": self.token},
         )
         with urllib.request.urlopen(req, timeout=30) as resp:
-            return json.loads(resp.read())
+            raw = resp.read()
+            return json.loads(raw) if raw else None
 
     def pages(self, path: str, size: int) -> list:
         items: list = []
@@ -104,15 +106,34 @@ def failure() -> dict:
     )
 
 
+def warm_up() -> dict:
+    """40 parallel pandas tasks: enough for every worker to load its libraries."""
+    checks = [f"check_{i:02d}" for i in range(40)]
+    config = {"operation": "detect_missing", "params": {"input": "read"}}
+    return definition(
+        "Warm-up",
+        "",
+        [{"name": "read", "task_type": "DATA_READ", "configuration": {"path": "customers.csv"}}]
+        + [{"name": c, "task_type": "PYTHON_OPERATION", "configuration": config} for c in checks],
+        [(c, "read") for c in checks],
+    )
+
+
 def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--api", required=True)
     p.add_argument("--token", default="")
     p.add_argument("--kill-command", help="run 3 s into the resilience run; should kill one busy worker")
+    p.add_argument("--restart-command", help="run after the resilience run; should bring that worker back")
     args = p.parse_args()
     call = Client(args.api.rstrip("/"), args.token)
     if call("GET", "/executions?limit=1")["total"]:
         raise SystemExit("this stack already has executions; record from a fresh one")
+
+    def healthy() -> int:
+        return sum(w["healthy"] for w in call("GET", "/workers"))
+
+    fleet = healthy()
 
     def run(wf: str, mode: str, limit: int = 10, kill: str | None = None) -> None:
         ex = call("POST", f"/workflows/{wf}/execute", {"mode": mode, "concurrency_limit": limit})
@@ -137,10 +158,26 @@ def main() -> None:
         ids[key] = call("POST", "/workflows/import", d)["id"]
     validations = {wf: call("POST", f"/workflows/{wf}/validate") for wf in ids.values()}
 
+    warm = call("POST", "/workflows/import", warm_up())["id"]
+    run(warm, "PARALLEL")
+    last = call("GET", f"/executions?workflow_id={warm}&limit=1")["items"][0]["id"]
+    used = {a["worker_id"] for t in call("GET", f"/executions/{last}/tasks") for a in t["attempts"]}
+    if len(used) < fleet:
+        raise SystemExit(f"warm-up reached only {len(used)} of {fleet} workers")
+    call("DELETE", f"/workflows/{warm}")
+
     run(ids["customer"], "SEQUENTIAL")
     run(ids["customer"], "PARALLEL")
     run(ids["failure"], "PARALLEL")
     run(ids["resilience"], "PARALLEL", kill=args.kill_command)
+    if args.restart_command:
+        subprocess.run(args.restart_command, shell=True, check=True)
+        deadline = time.time() + 120
+        while healthy() < fleet:
+            if time.time() > deadline:
+                raise SystemExit("the killed worker did not come back")
+            time.sleep(1)
+        print(f"{fleet} workers healthy again", flush=True)
     run(ids["speedup"], "SEQUENTIAL")
     run(ids["speedup"], "PARALLEL")
     run(ids["showcase"], "PARALLEL")

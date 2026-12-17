@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Execution, ExecutionLog, Page, TaskExecution, Workflow } from "../types/api";
+import type { Execution, ExecutionLog, Page, TaskExecution, WorkerInfo, Workflow } from "../types/api";
 import { snapshotRequest } from "./snapshot";
 
 // Runs against the committed recording itself, so a bad re-recording fails here.
@@ -45,6 +45,12 @@ describe("recorded demo transport", () => {
     const lost = tasks.filter((t) => t.attempts.some((a) => a.status === "LOST"));
     expect(lost.length).toBeGreaterThan(0);
     expect(lost.every((t) => t.status === "COMPLETED")).toBe(true);
+  });
+
+  it("was captured with the whole fleet back online", async () => {
+    const workers = (await snapshotRequest("GET", "/workers")) as WorkerInfo[];
+    expect(workers.filter((w) => w.healthy)).toHaveLength(10);
+    expect(workers).toHaveLength(10);
   });
 
   it("refuses writes and unknown items", async () => {

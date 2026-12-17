@@ -159,7 +159,7 @@ To re-record, start a **fresh** stack with `FAULT_INJECTION_ENABLED=true` and ru
 
 ```bash
 python scripts/record_demo_snapshot.py --api http://localhost:8000/api/v1 --token "$DEMO_ADMIN_TOKEN" \
-  --kill-command "docker kill <one worker container>"
+  --kill-command "docker kill <worker container>" --restart-command "docker start <worker container>"
 ```
 
 ## Environment variables
