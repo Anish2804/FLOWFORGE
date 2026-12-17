@@ -1,6 +1,6 @@
 # FlowForge — Enterprise Workflow Automation and Execution Engine
 
-**[Open the demo →](https://anish2804.github.io/FLOWFORGE/)** The real UI replaying recorded runs from the 10-worker system,
+**[Open the demo →](https://flowforge-anish.vercel.app/)** ([mirror](https://anish2804.github.io/FLOWFORGE/)) The real UI replaying recorded runs from the 10-worker system,
 including a killed worker being recovered. It has no live backend, so running workflows needs the
 [Docker quick start](#quick-start-docker-compose).
 

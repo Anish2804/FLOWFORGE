@@ -152,6 +152,9 @@ https://anish2804.github.io/FLOWFORGE/ is the normal UI built with `VITE_SNAPSHO
 `frontend/demo-snapshot/` (API responses recorded from a real 10-worker stack) and writes are refused.
 `.github/workflows/pages.yml` publishes it on every push to `main` that touches `frontend/`.
 
+The same build is on Vercel at https://flowforge-anish.vercel.app/ (project root `frontend`, settings in
+`frontend/vercel.json`); Vercel redeploys it on every push to `main`.
+
 To re-record, start a **fresh** stack with `FAULT_INJECTION_ENABLED=true` and run:
 
 ```bash

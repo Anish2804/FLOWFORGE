@@ -39,6 +39,3 @@ Thumbs.db
 
 # Vercel CLI link
 .vercel/
-
-.vercel
-.env*
