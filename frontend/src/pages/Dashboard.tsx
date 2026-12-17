@@ -9,7 +9,7 @@ import {
 import { axisProps, legendProps, modeColor, tooltipProps, useChartTheme } from "../features/charts/theme";
 import { usePolling } from "../hooks/usePolling";
 import { formatDuration, relativeTime, shortId } from "../lib/format";
-import { api } from "../services/api";
+import { api, SNAPSHOT } from "../services/api";
 import type { MetricsSummary, WorkerInfo } from "../types/api";
 
 const hourLabel = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
@@ -271,7 +271,7 @@ function HealthPanel({ activeWorkers }: { activeWorkers: number }) {
     ["Workers", activeWorkers > 0 ? "ok" : "unavailable", `${activeWorkers} with a recent heartbeat`],
   ];
   return (
-    <Panel eyebrow="Checked every 15 s" title="System health">
+    <Panel eyebrow={SNAPSHOT ? "At recording time" : "Checked every 15 s"} title="System health">
       <ul className="divide-y divide-line">
         {rows.map(([name, s, note]) => (
           <li key={name} className="flex items-center justify-between py-2.5 first:pt-0 last:pb-0">

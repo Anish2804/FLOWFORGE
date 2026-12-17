@@ -3,8 +3,8 @@ import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { usePolling } from "../hooks/usePolling";
 import { MOD, useHotkeys } from "../hooks/useHotkeys";
 import { useThemePref, type ThemePref } from "../hooks/useTheme";
-import { formatTime } from "../lib/format";
-import { api } from "../services/api";
+import { formatDateTime, formatTime } from "../lib/format";
+import { api, SNAPSHOT } from "../services/api";
 import { connection } from "../services/connection";
 import { BrandMark, I } from "./icons";
 import { Dialog, Kbd, Segmented, StatusGlyph, toast, Toaster } from "./ui";
@@ -16,6 +16,8 @@ const NAV = [
   { to: "/workers", label: "Workers", icon: I.workers, key: "k" },
   { to: "/benchmarks", label: "Benchmarks", icon: I.evidence, key: "b" },
 ];
+
+const REPO = "https://github.com/Anish2804/FLOWFORGE";
 
 type Health = { status: string; checks: Record<string, string>; read_only?: boolean } | undefined;
 const HealthContext = createContext<{ health: Health; error: Error | undefined }>({ health: undefined, error: undefined });
@@ -31,7 +33,7 @@ function SystemStatus() {
   ];
   return (
     <div>
-      <div className="eyebrow mb-2">Systems</div>
+      <div className="eyebrow mb-2">{SNAPSHOT ? "Systems · recorded" : "Systems"}</div>
       <ul className="space-y-1.5">
         {rows.map(([name, s]) => (
           <li key={name} className="flex items-center justify-between text-[12.5px] text-ink-2">
@@ -95,7 +97,7 @@ function Rail({ onNavigate, onShortcuts }: { onNavigate?: () => void; onShortcut
             <I.keyboard />
           </button>
         </div>
-        <a className="flex items-center gap-1.5 text-[12.5px] text-ink-3 hover:text-ink" href="/api/v1/docs" target="_blank" rel="noreferrer">
+        <a className="flex items-center gap-1.5 text-[12.5px] text-ink-3 hover:text-ink" href={SNAPSHOT ? `${REPO}/blob/main/docs/API.md` : "/api/v1/docs"} target="_blank" rel="noreferrer">
           API reference <I.external size={12} />
         </a>
       </div>
@@ -138,6 +140,24 @@ const SHORTCUTS: Array<[string, Array<string>]> = [
   ["Builder — delete selection", ["Del"]],
   ["Builder — clear selection, close menus", ["Esc"]],
 ];
+
+/** Says plainly that the static demo replays recorded runs and has no backend. */
+function RecordedBanner() {
+  const [captured, setCaptured] = useState<string>();
+  useEffect(() => {
+    void import("../services/snapshot").then((m) => m.snapshotMeta()).then((m) => setCaptured(m.captured_at)).catch(() => undefined);
+  }, []);
+  return (
+    <div role="note" className="flex items-start gap-2 border-b border-line bg-ember-wash px-4 py-1.5 text-[12.5px] text-ink sm:px-8">
+      <I.evidence size={14} className="mt-[3px] shrink-0 text-ember" />
+      <span>
+        <strong className="font-medium">Recorded demo, not a live server.</strong> Real runs captured from the 10-worker system
+        {captured ? ` on ${formatDateTime(captured)}` : ""}; one run fails and one worker was killed on purpose to show recovery. Creating, editing and running are disabled.{" "}
+        <a className="link" href={REPO} target="_blank" rel="noreferrer">Source and setup on GitHub</a>
+      </span>
+    </div>
+  );
+}
 
 /** Icon-only rail for the builder, where canvas width matters most. */
 function CompactRail({ onShortcuts }: { onShortcuts: () => void }) {
@@ -224,7 +244,8 @@ export function Layout() {
           </header>
           <main id="main" className={`relative min-h-0 flex-1 ${builder ? "overflow-hidden" : "overflow-auto"}`}>
             <ConnectionBanner />
-            {health?.read_only && (
+            {SNAPSHOT && <RecordedBanner />}
+            {!SNAPSHOT && health?.read_only && (
               <div role="note" className="flex items-center gap-2 border-b border-line bg-ember-wash px-4 py-1.5 text-[12.5px] text-ink sm:px-8">
                 <I.evidence size={14} className="shrink-0 text-ember" />
                 <span><strong className="font-medium">Read-only public demo.</strong> Browse workflows, live executions, workers and the benchmark evidence; creating, editing and running are disabled.</span>

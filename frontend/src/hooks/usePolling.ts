@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { SNAPSHOT } from "../services/api";
 
 export interface PollState<T> {
   data: T | undefined;
@@ -59,7 +60,7 @@ export function usePolling<T>(load: () => Promise<T>, intervalMs: number, deps: 
     failures.current = 0;
     setLoading(true);
     void refresh();
-    if (!active) return;
+    if (!active || SNAPSHOT) return; // recorded data never changes
     let timer: ReturnType<typeof setTimeout>;
     let stopped = false;
     const schedule = () => {

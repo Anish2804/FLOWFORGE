@@ -20,6 +20,9 @@ import type {
   WorkflowStatus,
 } from "../types/api";
 
+/** True only in the static GitHub Pages build, which serves recorded API responses. */
+export const SNAPSHOT = import.meta.env.VITE_SNAPSHOT === "1";
+
 export const API_BASE = (import.meta.env.VITE_API_BASE as string | undefined) ?? "/api/v1";
 
 export class ApiError extends Error {
@@ -36,6 +39,7 @@ export class ApiError extends Error {
 }
 
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  if (SNAPSHOT) return (await import("./snapshot")).snapshotRequest(method, path) as Promise<T>;
   let resp: Response;
   try {
     resp = await fetch(`${API_BASE}${path}`, {
