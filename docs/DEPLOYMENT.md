@@ -146,6 +146,19 @@ run in the one-shot `migrate` service before the API and workers start.
 `FAULT_INJECTION_ENABLED=false` (forced in the production file) and remember the HTTP_REQUEST SSRF
 guard does not defend against DNS rebinding — restrict egress at the firewall if the instance is shared.
 
+## 4. Recorded demo on GitHub Pages
+
+https://anish2804.github.io/FLOWFORGE/ is the normal UI built with `VITE_SNAPSHOT=1`. Reads come from
+`frontend/demo-snapshot/` (API responses recorded from a real 10-worker stack) and writes are refused.
+`.github/workflows/pages.yml` publishes it on every push to `main` that touches `frontend/`.
+
+To re-record, start a **fresh** stack with `FAULT_INJECTION_ENABLED=true` and run:
+
+```bash
+python scripts/record_demo_snapshot.py --api http://localhost:8000/api/v1 --token "$DEMO_ADMIN_TOKEN" \
+  --kill-command "docker kill <one worker container>"
+```
+
 ## Environment variables
 
 All configuration is read from the environment (or `.env`). See `.env.example` for the full list.

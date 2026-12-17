@@ -1,6 +1,6 @@
 # FLOWFORGE — Project Status
 
-_Last updated: 2026-11-29_
+_Last updated: 2026-12-17_
 
 ## Current phase
 **Phases 0–11 complete, plus the UI/UX, frontend-performance and deployment enhancement.** All five
@@ -53,7 +53,7 @@ Details in [docs/FRONTEND.md](docs/FRONTEND.md).
 
 ## Tests executed (latest)
 - Backend: `pytest --cov=app --cov-branch` → **112 passed, 0 failed**, coverage 94.51%; `ruff check` and `ruff format --check` clean.
-- Frontend: `tsc -b` clean, **18 Vitest tests passed**, production build OK.
+- Frontend: `tsc -b` clean, **22 Vitest tests passed**, production build OK.
 
 ## CI / release
 - CI (`.github/workflows/ci.yml`): lint + backend tests with the ≥80% coverage gate on PostgreSQL/Redis,
@@ -69,6 +69,10 @@ Details in [docs/FRONTEND.md](docs/FRONTEND.md).
 - The first `v1.1.0` release run (46269202573) published the images but its smoke step failed on an
   upper-case registry owner in the image reference; fixed in `cf34dad` and re-run successfully.
 - The packages are private like the repository; to pull on a server either make them public or `docker login ghcr.io`.
+
+- Public demo: https://anish2804.github.io/FLOWFORGE/ (GitHub Pages, `.github/workflows/pages.yml`). It is the real
+  UI over recorded API responses, labelled as a recording; no backend is hosted. The full stack has not
+  been deployed to a public server yet (`scripts/deploy_vm.sh` is untested on a real VM).
 
 ## Known defects and limitations
 - An earlier reliability run measured **89.02%** (`results/reliability_20261129T113858Z.json`) because
