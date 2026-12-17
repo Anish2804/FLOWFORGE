@@ -36,3 +36,9 @@ Thumbs.db
 .vscode/*
 !.vscode/extensions.json
 *.tsbuildinfo
+
+# Vercel CLI link
+.vercel/
+
+.vercel
+.env*
