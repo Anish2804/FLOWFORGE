@@ -70,7 +70,8 @@ Details in [docs/FRONTEND.md](docs/FRONTEND.md).
   upper-case registry owner in the image reference; fixed in `cf34dad` and re-run successfully.
 - The packages are private like the repository; to pull on a server either make them public or `docker login ghcr.io`.
 
-- Public demo: https://anish2804.github.io/FLOWFORGE/ (GitHub Pages, `.github/workflows/pages.yml`). It is the real
+- Public demo: https://flowforge-anish.vercel.app/ (Vercel, deployed from `main`), mirrored at
+  https://anish2804.github.io/FLOWFORGE/ (GitHub Pages, `.github/workflows/pages.yml`). It is the real
   UI over recorded API responses, labelled as a recording; no backend is hosted. The full stack has not
   been deployed to a public server yet (`scripts/deploy_vm.sh` is untested on a real VM).
 
