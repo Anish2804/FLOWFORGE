@@ -1,0 +1,1 @@
+{"workflow_id":"a3fb799d-ea42-488a-a4a7-a9036555dd75","version":1,"valid":true,"errors":[],"cycles":[],"missing_references":[],"self_dependencies":[],"duplicate_dependencies":[],"task_errors":{},"topological_order":["extract","load_orders","load_payments","reconcile","publish_orders"],"levels":[["extract"],["load_orders","load_payments"],["reconcile","publish_orders"]]}
