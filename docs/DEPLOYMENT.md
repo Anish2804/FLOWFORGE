@@ -193,7 +193,7 @@ All configuration is read from the environment (or `.env`). See `.env.example` f
 
 | Symptom | Cause / fix |
 |---|---|
-| `port is already allocated` | Another service uses 5434/6381/8000/8080/9090/3000. Change the `*_HOST_PORT` variables or stop it |
+| `port is already allocated` | Another service uses 5434/6381/8000/8080/9090/3000. Change the `*_HOST_PORT` variables (for example `FRONTEND_HOST_PORT=8090 API_HOST_PORT=8010 docker compose up -d`) or stop it |
 | Executions stay QUEUED | No workers online (`GET /workers`) or the broker URL differs between API and workers |
 | Tasks fail with `invalid_configuration … FAULT_INJECTION_ENABLED` | Fault-injected workflows on a stack without the flag. Use `scripts/start_benchmark_stack.sh` |
 | `409 conflict` when editing | An execution of this workflow is running. Wait or cancel it |
